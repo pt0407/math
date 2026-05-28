@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoQuest ⚔️ UTHS Geometry Sem A</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #0a0a1a;
+    --bg2: #0f0f2e;
+    --panel: #12122a;
+    --border: #2a2a6a;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --gold: #f59e0b;
+    --red: #ef4444;
+    --green: #10b981;
+    --text: #e2e8f0;
+    --dim: #64748b;
+    --hp-bar: #ef4444;
+    --xp-bar: #7c3aed;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Orbitron', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ---- STARFIELD ---- */
+  #stars {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .star {
+    position: absolute; border-radius: 50%; background: white;
+    animation: twinkle linear infinite;
+  }
+  @keyframes twinkle {
+    0%,100% { opacity: 0; } 50% { opacity: 1; }
+  }
+
+  /* ---- SCREENS ---- */
+  .screen {
+    position: relative; z-index: 1;
+    display: none; min-height: 100vh;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .screen.active { display: flex; }
+
+  /* ---- TITLE SCREEN ---- */
+  #title-screen {
+    text-align: center;
+    background: radial-gradient(ellipse at center, #1a0a3e 0%, #0a0a1a 70%);
+  }
+
+  .game-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(24px, 5vw, 52px);
+    color: var(--gold);
+    text-shadow: 0 0 20px #f59e0b80, 4px 4px 0 #7c3aed;
+    margin-bottom: 10px;
+    animation: titlePulse 2s ease-in-out infinite;
+  }
+  @keyframes titlePulse {
+    0%,100% { text-shadow: 0 0 20px #f59e0b80, 4px 4px 0 #7c3aed; }
+    50% { text-shadow: 0 0 40px #f59e0bcc, 4px 4px 0 #06b6d4; }
+  }
+
+  .game-subtitle {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(8px, 2vw, 14px);
+    color: var(--accent2);
+    margin-bottom: 40px;
+  }
+
+  .hero-sprite {
+    font-size: 80px; margin: 20px 0;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 20px #7c3aed);
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px; max-width: 800px; width: 100%;
+    margin: 30px 0;
+  }
+
+  .mode-card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .mode-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px #7c3aed40;
+  }
+  .mode-card .icon { font-size: 36px; margin-bottom: 10px; }
+  .mode-card .name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px; color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .mode-card .desc { font-size: 10px; color: var(--dim); line-height: 1.5; }
+  .mode-card.locked { opacity: 0.4; cursor: not-allowed; }
+
+  .unit-select {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    margin-bottom: 20px;
+  }
+  .unit-btn {
+    padding: 10px 20px;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    transition: all 0.2s;
+  }
+  .unit-btn:hover, .unit-btn.active {
+    border-color: var(--accent2);
+    background: #06b6d420;
+    color: var(--accent2);
+  }
+
+  /* ---- BUTTONS ---- */
+  .btn {
+    padding: 14px 32px;
+    border-radius: 8px;
+    border: 2px solid;
+    cursor: pointer;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    position: relative; overflow: hidden;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: #9f5af5;
+    color: white;
+    box-shadow: 0 4px 15px #7c3aed60;
+  }
+  .btn-primary:hover {
+    background: #8b5cf6; transform: translateY(-2px);
+    box-shadow: 0 6px 20px #7c3aed80;
+  }
+  .btn-secondary {
+    background: transparent;
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+  .btn-secondary:hover { background: #06b6d420; }
+  .btn-gold {
+    background: var(--gold);
+    border-color: #d97706;
+    color: #000;
+    box-shadow: 0 4px 15px #f59e0b60;
+  }
+  .btn-gold:hover { background: #fbbf24; transform: translateY(-2px); }
+  .btn-danger {
+    background: var(--red); border-color: #dc2626; color: white;
+  }
+
+  /* ---- GAME SCREEN ---- */
+  #game-screen {
+    flex-direction: column;
+    padding: 0;
+    justify-content: flex-start;
+    background: linear-gradient(180deg, #0a0a1a 0%, #0f0f2e 100%);
+  }
+
+  .game-header {
+    width: 100%; padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+  }
+
+  .player-section { display: flex; align-items: center; gap: 12px; }
+  .player-avatar { font-size: 28px; }
+  .player-info .player-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px; color: var(--gold);
+  }
+  .player-info .player-level { font-size: 10px; color: var(--accent2); }
+
+  .bars-section { flex: 1; max-width: 300px; margin: 0 15px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .bar-label { font-size: 9px; color: var(--dim); min-width: 24px; }
+  .bar-track {
+    flex: 1; height: 10px; background: #1e1e3a;
+    border-radius: 5px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .bar-fill {
+    height: 100%; border-radius: 5px;
+    transition: width 0.4s ease;
+  }
+  .hp-fill { background: linear-gradient(90deg, #ef4444, #f87171); }
+  .xp-fill { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+
+  .stats-section { display: flex; gap: 15px; }
+  .stat-pill {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--bg); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 20px;
+  }
+  .stat-pill .stat-icon { font-size: 14px; }
+  .stat-pill .stat-val {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+  }
+  .stat-pill.gold .stat-val { color: var(--gold); }
+  .stat-pill.streak .stat-val { color: #f97316; }
+
+  /* ---- BOSS / ENEMY ---- */
+  .battle-arena {
+    width: 100%; padding: 20px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  .enemy-container {
+    width: 100%; max-width: 700px;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 20px; margin-bottom: 20px;
+    position: relative; overflow: hidden;
+  }
+  .enemy-container::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #7c3aed10, transparent);
+    pointer-events: none;
+  }
+
+  .enemy-header { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+  .enemy-sprite { font-size: 50px; animation: enemyFloat 2s ease-in-out infinite; }
+  @keyframes enemyFloat {
+    0%,100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-8px) rotate(3deg); }
+  }
+  .enemy-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px; color: #f87171;
+  }
+  .enemy-type { font-size: 10px; color: var(--dim); margin-top: 4px; }
+  .enemy-hp-track {
+    width: 100%; height: 14px;
+    background: #1e1e3a; border-radius: 7px;
+    border: 1px solid #ef444440; overflow: hidden;
+  }
+  .enemy-hp-fill {
+    height: 100%; border-radius: 7px;
+    background: linear-gradient(90deg, #ef4444, #f97316);
+    transition: width 0.5s ease;
+    box-shadow: 0 0 8px #ef444460;
+  }
+  .enemy-hp-text { font-size: 9px; color: var(--dim); margin-top: 4px; text-align: right; }
+
+  /* ---- QUESTION CARD ---- */
+  .question-card {
+    width: 100%; max-width: 700px;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 20px;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 15px;
+  }
+  .unit-tag {
+    padding: 4px 10px;
+    border-radius: 20px; font-size: 9px;
+    font-family: 'Press Start 2P', monospace;
+  }
+  .unit-1 { background: #1e3a5f; color: #60a5fa; border: 1px solid #3b82f6; }
+  .unit-2 { background: #1a3a1a; color: #4ade80; border: 1px solid #22c55e; }
+  .unit-3 { background: #3a1a3a; color: #c084fc; border: 1px solid #a855f7; }
+
+  .timer-display {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+  }
+  .timer-display.warning { color: var(--red); animation: timerPulse 0.5s infinite; }
+  @keyframes timerPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .timer-display.normal { color: var(--accent2); }
+
+  .q-number { font-size: 10px; color: var(--dim); margin-bottom: 10px; }
+  .q-text {
+    font-size: clamp(13px, 2vw, 16px);
+    line-height: 1.7; color: var(--text);
+    margin-bottom: 20px;
+    font-family: 'Orbitron', monospace;
+    font-weight: 400;
+  }
+
+  .choices-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 500px) { .choices-grid { grid-template-columns: 1fr; } }
+
+  .choice-btn {
+    padding: 14px 16px;
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    cursor: pointer;
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    text-align: left;
+    line-height: 1.5;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--accent2);
+    background: #06b6d415;
+    transform: translateX(4px);
+  }
+  .choice-btn.correct {
+    border-color: var(--green);
+    background: #10b98120;
+    color: var(--green);
+    animation: correctFlash 0.5s;
+  }
+  @keyframes correctFlash {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.03); box-shadow: 0 0 20px #10b98160; }
+    100% { transform: scale(1); }
+  }
+  .choice-btn.wrong {
+    border-color: var(--red);
+    background: #ef444420;
+    color: var(--red);
+    animation: wrongShake 0.4s;
+  }
+  @keyframes wrongShake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+  .choice-btn:disabled { cursor: not-allowed; }
+  .choice-label {
+    display: inline-block;
+    width: 20px; height: 20px;
+    background: var(--border);
+    border-radius: 4px;
+    text-align: center; line-height: 20px;
+    font-size: 10px; font-weight: bold;
+    margin-right: 8px;
+    font-family: 'Press Start 2P', monospace;
+  }
+
+  /* ---- EXPLANATION ---- */
+  .explanation-box {
+    width: 100%; max-width: 700px;
+    background: #0f2a0f;
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 15px;
+    animation: slideIn 0.3s ease;
+    display: none;
+  }
+  .explanation-box.wrong-exp {
+    background: #2a0f0f; border-color: var(--red);
+  }
+  .explanation-box.show { display: block; }
+  .exp-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px; margin-bottom: 8px;
+  }
+  .exp-title.correct-title { color: var(--green); }
+  .exp-title.wrong-title { color: var(--red); }
+  .exp-text { font-size: 12px; color: var(--text); line-height: 1.6; }
+
+  .next-btn-wrap { width: 100%; max-width: 700px; text-align: right; }
+
+  /* ---- FLOATING XP ---- */
+  .xp-popup {
+    position: fixed;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    color: var(--gold);
+    text-shadow: 0 0 10px #f59e0b;
+    pointer-events: none;
+    animation: xpFloat 1.5s ease forwards;
+    z-index: 999;
+  }
+  @keyframes xpFloat {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-80px) scale(1.3); }
+  }
+
+  .damage-popup {
+    position: fixed;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px; color: var(--red);
+    text-shadow: 0 0 10px #ef4444;
+    pointer-events: none;
+    animation: xpFloat 1.2s ease forwards;
+    z-index: 999;
+  }
+
+  /* ---- RESULTS SCREEN ---- */
+  #results-screen {
+    text-align: center;
+    background: radial-gradient(ellipse at center, #1a0a3e 0%, #0a0a1a 70%);
+  }
+
+  .results-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(16px, 4vw, 32px);
+    margin-bottom: 20px;
+  }
+  .results-title.victory { color: var(--gold); text-shadow: 0 0 20px #f59e0b; }
+  .results-title.defeat { color: var(--red); text-shadow: 0 0 20px #ef4444; }
+
+  .grade-display {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 60px; margin: 20px 0;
+    animation: gradeIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes gradeIn {
+    from { transform: scale(0) rotate(-20deg); opacity: 0; }
+    to { transform: scale(1) rotate(0); opacity: 1; }
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px; max-width: 600px; margin: 20px auto;
+  }
+  .result-stat {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 10px; padding: 15px;
+  }
+  .result-stat .r-label { font-size: 9px; color: var(--dim); margin-bottom: 6px; }
+  .result-stat .r-val {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+  }
+  .r-val.gold { color: var(--gold); }
+  .r-val.green { color: var(--green); }
+  .r-val.red { color: var(--red); }
+  .r-val.blue { color: var(--accent2); }
+
+  /* ---- REVIEW BREAKDOWN ---- */
+  .review-list {
+    width: 100%; max-width: 700px; margin: 20px auto;
+    max-height: 250px; overflow-y: auto;
+    border: 1px solid var(--border); border-radius: 10px;
+  }
+  .review-item {
+    padding: 10px 15px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 11px;
+  }
+  .review-item:last-child { border-bottom: none; }
+  .review-icon { font-size: 14px; flex-shrink: 0; }
+  .review-q { color: var(--dim); line-height: 1.5; }
+  .review-a-correct { color: var(--green); font-size: 10px; margin-top: 3px; }
+  .review-a-wrong { color: var(--red); font-size: 10px; margin-top: 3px; }
+
+  /* ---- SURVIVAL SCREEN ---- */
+  .survival-header {
+    background: var(--panel);
+    border-bottom: 2px solid var(--border);
+    padding: 12px 20px; width: 100%;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .lives-display { display: flex; gap: 6px; }
+  .life-heart { font-size: 20px; transition: all 0.3s; }
+  .life-heart.lost { filter: grayscale(1); opacity: 0.3; }
+
+  /* ---- SPEED ROUND ---- */
+  .speed-progress {
+    width: 100%; height: 6px;
+    background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .speed-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--gold));
+    transition: width 0.3s;
+  }
+
+  /* ---- LEVEL UP MODAL ---- */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: #000000aa; z-index: 100;
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: var(--panel);
+    border: 3px solid var(--gold);
+    border-radius: 20px;
+    padding: 40px; text-align: center;
+    animation: modalIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    max-width: 400px; width: 90%;
+    box-shadow: 0 0 40px #f59e0b40;
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+    to { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  .modal-icon { font-size: 60px; margin-bottom: 15px; animation: float 2s infinite; }
+  .modal-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px; color: var(--gold); margin-bottom: 10px;
+  }
+  .modal-desc { font-size: 12px; color: var(--dim); margin-bottom: 20px; line-height: 1.6; }
+
+  /* ---- UNIT MAP ---- */
+  .unit-map {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    margin: 20px 0;
+  }
+  .map-node {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+  }
+  .map-bubble {
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 3px solid;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 24px; position: relative;
+  }
+  .map-bubble:hover { transform: scale(1.1); }
+  .map-bubble.available { border-color: var(--accent2); box-shadow: 0 0 15px #06b6d440; background: #06b6d410; }
+  .map-bubble.completed { border-color: var(--green); box-shadow: 0 0 15px #10b98140; background: #10b98110; }
+  .map-bubble.locked { border-color: var(--border); opacity: 0.4; cursor: not-allowed; }
+  .map-connector {
+    width: 4px; height: 40px;
+    background: linear-gradient(180deg, var(--border), var(--border));
+    border-radius: 2px;
+  }
+  .map-connector.done { background: linear-gradient(180deg, var(--green), var(--accent)); }
+  .map-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px; text-align: center; margin-top: 6px; max-width: 90px;
+    color: var(--dim);
+  }
+
+  /* ---- STREAK FIRE ---- */
+  .streak-fire {
+    display: inline-block;
+    animation: fireAnim 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes fireAnim {
+    from { transform: scale(1) rotate(-5deg); }
+    to { transform: scale(1.15) rotate(5deg); }
+  }
+
+  /* ---- SCROLLBAR ---- */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ---- COMBO BANNER ---- */
+  .combo-banner {
+    position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+    background: var(--gold); color: #000;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px; padding: 8px 20px;
+    border-radius: 30px;
+    animation: comboPop 1.5s ease forwards;
+    pointer-events: none; z-index: 500;
+    white-space: nowrap;
+  }
+  @keyframes comboPop {
+    0% { opacity: 0; transform: translateX(-50%) scale(0.5) translateY(-20px); }
+    20% { opacity: 1; transform: translateX(-50%) scale(1.05) translateY(0); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(-50%) scale(0.9) translateY(-15px); }
+  }
+
+  .progress-track {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    justify-content: center; margin: 10px 0;
+    max-width: 700px;
+  }
+  .progress-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .progress-dot.done-correct { background: var(--green); border-color: var(--green); }
+  .progress-dot.done-wrong { background: var(--red); border-color: var(--red); }
+  .progress-dot.current { background: var(--gold); border-color: var(--gold); animation: timerPulse 1s infinite; }
+
+  /* ---- PASS RATE WIDGET ---- */
+  .pass-rate-widget {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    position: relative;
+  }
+  .pass-rate-label {
+    font-size: 8px; color: var(--dim);
+    font-family: 'Press Start 2P', monospace;
+    white-space: nowrap;
+  }
+  .pass-rate-val {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    transition: color 0.4s;
+  }
+  .pass-rate-val.passing { color: var(--green); }
+  .pass-rate-val.borderline { color: var(--gold); }
+  .pass-rate-val.failing { color: var(--red); }
+  .pass-rate-bar-wrap {
+    width: 50px; height: 6px;
+    background: #1e1e3a; border-radius: 3px; overflow: hidden;
+  }
+  .pass-rate-bar-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 0.5s ease, background 0.4s;
+  }
+
+  /* ---- RESULTS PASS RATE ---- */
+  .exam-prediction-box {
+    width: 100%; max-width: 600px;
+    border-radius: 16px; padding: 24px;
+    margin: 20px 0;
+    border: 2px solid;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .exam-prediction-box::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(255,255,255,0.03));
+    pointer-events: none;
+  }
+  .exam-prediction-box.will-pass { border-color: var(--green); background: #10b98112; }
+  .exam-prediction-box.borderline  { border-color: var(--gold);  background: #f59e0b12; }
+  .exam-prediction-box.will-fail   { border-color: var(--red);   background: #ef444412; }
+
+  .pred-icon { font-size: 42px; margin-bottom: 8px; }
+  .pred-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px; margin-bottom: 6px;
+  }
+  .pred-title.pass   { color: var(--green); }
+  .pred-title.border { color: var(--gold); }
+  .pred-title.fail   { color: var(--red); }
+  .pred-subtitle { font-size: 11px; color: var(--dim); line-height: 1.7; margin-bottom: 14px; }
+
+  .pred-gauge {
+    width: 100%; height: 18px;
+    background: #1e1e3a; border-radius: 9px;
+    overflow: hidden; position: relative;
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .pred-gauge-fill {
+    height: 100%; border-radius: 9px;
+    transition: width 1s ease;
+    position: relative;
+  }
+  .pred-gauge-fill.pass-fill   { background: linear-gradient(90deg, #10b981, #34d399); box-shadow: 0 0 10px #10b98160; }
+  .pred-gauge-fill.border-fill { background: linear-gradient(90deg, #f59e0b, #fbbf24); box-shadow: 0 0 10px #f59e0b60; }
+  .pred-gauge-fill.fail-fill   { background: linear-gradient(90deg, #ef4444, #f87171); box-shadow: 0 0 10px #ef444460; }
+  .pred-gauge-marker {
+    position: absolute; top: 0; bottom: 0;
+    width: 3px; background: white; opacity: 0.6;
+    left: 70%; /* 70% passing threshold line */
+    border-radius: 2px;
+  }
+  .pred-gauge-label {
+    font-size: 9px; color: var(--dim); text-align: right;
+    margin-bottom: 10px;
+  }
+
+  .unit-breakdown {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin-top: 14px;
+  }
+  .unit-score-pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 8px; text-align: center;
+  }
+  .unit-score-pill .us-label { font-size: 8px; color: var(--dim); margin-bottom: 4px; }
+  .unit-score-pill .us-val {
+    font-family: 'Press Start 2P', monospace; font-size: 12px;
+  }
+  .unit-score-pill .us-bar {
+    width: 100%; height: 4px; background: #1e1e3a; border-radius: 2px; overflow: hidden; margin-top: 4px;
+  }
+  .unit-score-pill .us-bar-fill { height: 100%; border-radius: 2px; }
+
+  /* ---- SVG VISUAL QUESTIONS ---- */
+  .q-visual {
+    margin: 12px 0 16px;
+    display: flex; justify-content: center;
+  }
+  .q-visual svg {
+    max-width: 100%;
+    filter: drop-shadow(0 2px 8px #7c3aed30);
+  }
+</style>
+</head>
+<body>
+
+<!-- STARFIELD -->
+<div id="stars"></div>
+
+<!-- ==============================
+     TITLE / MENU SCREEN
+============================== -->
+<div id="title-screen" class="screen active">
+  <div class="hero-sprite">🧙‍♂️</div>
+  <div class="game-title">GeoQuest</div>
+  <div class="game-subtitle">UTHS Geometry Sem A • Epic Review</div>
+
+  <div style="margin: 10px 0 30px; font-size: 11px; color: var(--dim); text-align:center; max-width:500px; line-height:1.8;">
+    You are a Geometry Mage. Answer correctly to slay monsters, earn XP, and level up.<br>
+    Conquer all 3 units to unlock the <span style="color:var(--gold)">Final Boss</span>. ⚔️
+  </div>
+
+  <div style="margin-bottom: 15px; font-family:'Press Start 2P',monospace; font-size:9px; color:var(--accent2);">
+    ▶ CHOOSE YOUR MODE
+  </div>
+
+  <div class="mode-grid">
+    <div class="mode-card" onclick="startMode('campaign')">
+      <div class="icon">⚔️</div>
+      <div class="name">Campaign</div>
+      <div class="desc">Full story mode. Fight through 3 units, level up your mage, defeat bosses.</div>
+    </div>
+    <div class="mode-card" onclick="startMode('survival')">
+      <div class="icon">💀</div>
+      <div class="name">Survival</div>
+      <div class="desc">3 lives. Endless questions. How far can you go?</div>
+    </div>
+    <div class="mode-card" onclick="startMode('speed')">
+      <div class="icon">⚡</div>
+      <div class="name">Speed Run</div>
+      <div class="desc">20 questions. 15 seconds each. Pure pressure. Beat the clock.</div>
+    </div>
+    <div class="mode-card" onclick="startMode('boss')">
+      <div class="icon">👹</div>
+      <div class="name">Boss Rush</div>
+      <div class="desc">Skip straight to boss battles. 5 hard questions per boss. No mercy.</div>
+    </div>
+    <div class="mode-card" onclick="startMode('unit')">
+      <div class="icon">📚</div>
+      <div class="name">Unit Drill</div>
+      <div class="desc">Focus on one unit. Great for targeted exam prep.</div>
+    </div>
+    <div class="mode-card" onclick="startMode('random')">
+      <div class="icon">🎲</div>
+      <div class="name">Random Mix</div>
+      <div class="desc">Random 25 questions from all units. Shuffle mode.</div>
+    </div>
+  </div>
+
+  <div id="unit-picker" style="display:none; margin-top:10px; text-align:center;">
+    <div style="font-size:11px; color:var(--dim); margin-bottom:10px;">SELECT UNIT:</div>
+    <div class="unit-select">
+      <button class="unit-btn active" onclick="selectUnit(1, this)">Unit 1: Coordinates & Transforms</button>
+      <button class="unit-btn" onclick="selectUnit(2, this)">Unit 2: Logic & Constructions</button>
+      <button class="unit-btn" onclick="selectUnit(3, this)">Unit 3: Proof & Congruence</button>
+    </div>
+    <button class="btn btn-primary" style="margin-top:10px" onclick="launchUnitDrill()">LAUNCH ⚔️</button>
+  </div>
+
+  <div id="saved-progress" style="margin-top:20px; font-size:10px; color:var(--dim); text-align:center;"></div>
+</div>
+
+<!-- ==============================
+     GAME SCREEN
+============================== -->
+<div id="game-screen" class="screen">
+
+  <!-- Header -->
+  <div class="game-header">
+    <div class="player-section">
+      <div class="player-avatar" id="player-avatar">🧙‍♂️</div>
+      <div class="player-info">
+        <div class="player-name" id="player-name">GEO MAGE</div>
+        <div class="player-level" id="player-level">LVL 1</div>
+      </div>
+    </div>
+
+    <div class="bars-section">
+      <div class="bar-row">
+        <span class="bar-label" style="color:#f87171">HP</span>
+        <div class="bar-track">
+          <div class="bar-fill hp-fill" id="hp-bar" style="width:100%"></div>
+        </div>
+        <span style="font-size:9px; color:var(--dim)" id="hp-text">100/100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label" style="color:#a78bfa">XP</span>
+        <div class="bar-track">
+          <div class="bar-fill xp-fill" id="xp-bar" style="width:0%"></div>
+        </div>
+        <span style="font-size:9px; color:var(--dim)" id="xp-text">0/100</span>
+      </div>
+    </div>
+
+    <div class="stats-section">
+      <div class="stat-pill gold">
+        <span class="stat-icon">⭐</span>
+        <span class="stat-val" id="score-display">0</span>
+      </div>
+      <div class="stat-pill streak">
+        <span class="stat-icon streak-fire" id="streak-fire">🔥</span>
+        <span class="stat-val" id="streak-display">0</span>
+      </div>
+      <div class="pass-rate-widget" title="Predicted MCQ exam pass rate based on your performance so far">
+        <span class="pass-rate-label">PASS%</span>
+        <div class="pass-rate-bar-wrap">
+          <div class="pass-rate-bar-fill" id="pass-rate-bar" style="width:50%; background: var(--dim);"></div>
+        </div>
+        <span class="pass-rate-val borderline" id="pass-rate-val">—</span>
+      </div>
+      <button class="btn btn-secondary" style="padding:6px 12px; font-size:8px;" onclick="quitGame()">QUIT</button>
+    </div>
+  </div>
+
+  <!-- Battle Arena -->
+  <div class="battle-arena" id="battle-arena">
+
+    <!-- Enemy -->
+    <div class="enemy-container" id="enemy-container">
+      <div class="enemy-header">
+        <div class="enemy-sprite" id="enemy-sprite">👾</div>
+        <div>
+          <div class="enemy-name" id="enemy-name">GEOMETRY GOBLIN</div>
+          <div class="enemy-type" id="enemy-type">Unit 1 Monster • Basic</div>
+        </div>
+      </div>
+      <div class="enemy-hp-track">
+        <div class="enemy-hp-fill" id="enemy-hp-bar" style="width:100%"></div>
+      </div>
+      <div class="enemy-hp-text" id="enemy-hp-text">100 / 100 HP</div>
+    </div>
+
+    <!-- Progress Dots -->
+    <div class="progress-track" id="progress-track"></div>
+
+    <!-- Question Card -->
+    <div class="question-card" id="question-card">
+      <div class="question-meta">
+        <span class="unit-tag" id="unit-tag">UNIT 1</span>
+        <div class="timer-display normal" id="timer-display">
+          <span>⏱</span><span id="timer-val">—</span>
+        </div>
+      </div>
+      <div class="q-number" id="q-number">Question 1 of 10</div>
+      <div class="q-text" id="q-text">Loading question...</div>
+      <div class="q-visual" id="q-visual" style="display:none;"></div>
+      <div class="choices-grid" id="choices-grid"></div>
+    </div>
+
+    <!-- Explanation -->
+    <div class="explanation-box" id="explanation-box">
+      <div class="exp-title correct-title" id="exp-title">✅ CORRECT!</div>
+      <div class="exp-text" id="exp-text"></div>
+    </div>
+
+    <!-- Next Button -->
+    <div class="next-btn-wrap">
+      <button class="btn btn-primary" id="next-btn" style="display:none" onclick="nextQuestion()">
+        NEXT BATTLE ⚔️
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==============================
+     RESULTS SCREEN
+============================== -->
+<div id="results-screen" class="screen">
+  <div id="results-emoji" style="font-size:70px; margin-bottom:15px; animation: float 2s infinite;">🏆</div>
+  <div class="results-title victory" id="results-title">VICTORY!</div>
+  <div class="grade-display" id="grade-display">A+</div>
+
+  <div class="results-grid" id="results-grid"></div>
+
+  <!-- EXAM PREDICTION -->
+  <div class="exam-prediction-box will-pass" id="exam-prediction-box">
+    <div class="pred-icon" id="pred-icon">📊</div>
+    <div class="pred-title pass" id="pred-title">EXAM PREDICTION</div>
+    <div class="pred-subtitle" id="pred-subtitle">Calculating your predicted pass rate...</div>
+    <div class="pred-gauge">
+      <div class="pred-gauge-marker"></div>
+      <div class="pred-gauge-fill pass-fill" id="pred-gauge-fill" style="width:0%"></div>
+    </div>
+    <div class="pred-gauge-label">Passing threshold: 70% ▲</div>
+    <div class="unit-breakdown" id="unit-breakdown"></div>
+  </div>
+
+  <div style="margin-top:15px; font-family:'Press Start 2P',monospace; font-size:9px; color:var(--dim);">
+    QUESTION BREAKDOWN
+  </div>
+  <div class="review-list" id="review-list"></div>
+
+  <div style="display:flex; gap:12px; margin-top:25px; flex-wrap:wrap; justify-content:center;">
+    <button class="btn btn-gold" onclick="playAgain()">PLAY AGAIN 🔄</button>
+    <button class="btn btn-primary" onclick="goHome()">MAIN MENU 🏠</button>
+  </div>
+</div>
+
+<!-- ==============================
+     LEVEL UP MODAL
+============================== -->
+<div class="modal-overlay" id="levelup-modal">
+  <div class="modal-box">
+    <div class="modal-icon">⬆️</div>
+    <div class="modal-title">LEVEL UP!</div>
+    <div class="modal-desc" id="levelup-desc">You reached Level 2!</div>
+    <button class="btn btn-gold" onclick="closeLevelUp()">AWESOME! 🔥</button>
+  </div>
+</div>
+
+<script>
+// ================================================================
+//  QUESTION BANK — 70+ Questions across all 3 Units
+// ================================================================
+const QUESTIONS = [
+
+  // ── UNIT 1: Coordinate & Transformational Geometry ──────────────
+
+  { id:1, unit:1, diff:'easy',
+    q: "What is the midpoint of the segment connecting (2, 4) and (8, 10)?",
+    choices:["(4, 6)", "(5, 7)", "(6, 8)", "(3, 5)"],
+    answer:1,
+    exp:"Midpoint formula: ((x₁+x₂)/2, (y₁+y₂)/2) = ((2+8)/2, (4+10)/2) = (5, 7)." },
+
+  { id:2, unit:1, diff:'easy',
+    q: "What is the distance between points (1, 1) and (4, 5)?",
+    choices:["4", "5", "√7", "3"],
+    answer:1,
+    exp:"Distance = √((4-1)² + (5-1)²) = √(9+16) = √25 = 5." },
+
+  { id:3, unit:1, diff:'easy',
+    q: "Which transformation slides every point of a figure the same direction and distance?",
+    choices:["Reflection", "Rotation", "Translation", "Dilation"],
+    answer:2,
+    exp:"A translation (slide) moves every point the same direction and distance. Think 'shifting the whole figure without rotating or flipping it.'" },
+
+  { id:4, unit:1, diff:'easy',
+    q: "When you reflect a point across the x-axis, what happens to its coordinates?",
+    choices:["(x, y) → (-x, y)", "(x, y) → (x, -y)", "(x, y) → (-x, -y)", "(x, y) → (y, x)"],
+    answer:1,
+    exp:"Reflecting across the x-axis flips the y-coordinate: (x, y) → (x, -y). The x stays the same; y becomes negative." },
+
+  { id:5, unit:1, diff:'medium',
+    q: "Point P(3, -2) is reflected across the y-axis. What are its new coordinates?",
+    choices:["(-3, -2)", "(3, 2)", "(-3, 2)", "(2, -3)"],
+    answer:0,
+    exp:"Reflecting across the y-axis negates the x-coordinate: (3, -2) → (-3, -2)." },
+
+  { id:6, unit:1, diff:'medium',
+    q: "A triangle is rotated 90° counterclockwise about the origin. The rule is (x, y) → ?",
+    choices:["(-y, x)", "(y, -x)", "(-x, -y)", "(x, -y)"],
+    answer:0,
+    exp:"90° counterclockwise rotation rule: (x, y) → (-y, x). For 90° clockwise it's (x, y) → (y, -x)." },
+
+  { id:7, unit:1, diff:'medium',
+    q: "A dilation with center at the origin and scale factor k = 3 maps point (2, 5) to:",
+    choices:["(6, 8)", "(5, 8)", "(6, 15)", "(5, 15)"],
+    answer:2,
+    exp:"Dilation multiplies both coordinates by k: (2×3, 5×3) = (6, 15)." },
+
+  { id:8, unit:1, diff:'hard',
+    q: "A figure is translated by (x, y) → (x + 4, y − 3). If a vertex starts at (-1, 6), where does it end up?",
+    choices:["(3, 3)", "(5, 3)", "(3, 9)", "(5, 9)"],
+    answer:0,
+    exp:"(-1 + 4, 6 − 3) = (3, 3). Translations add the given values to each coordinate." },
+
+  { id:9, unit:1, diff:'hard',
+    q: "Which sequence of transformations is a rigid motion (preserves distance and angle)?",
+    choices:["Dilation then rotation", "Translation then dilation", "Reflection then translation", "Dilation then reflection"],
+    answer:2,
+    exp:"Rigid motions (isometries) preserve shape and size: translations, reflections, and rotations. Dilation changes size, so it is NOT a rigid motion." },
+
+  { id:10, unit:1, diff:'medium',
+    q: "The slope of the line passing through (0, 3) and (4, 11) is:",
+    choices:["1/2", "2", "3", "4"],
+    answer:1,
+    exp:"Slope = (y₂ − y₁)/(x₂ − x₁) = (11 − 3)/(4 − 0) = 8/4 = 2." },
+
+  { id:11, unit:1, diff:'medium',
+    q: "Two lines are perpendicular. One has slope 2/3. What is the slope of the other line?",
+    choices:["2/3", "-3/2", "3/2", "-2/3"],
+    answer:1,
+    exp:"Perpendicular lines have slopes that are negative reciprocals. Flip and negate 2/3 → -3/2." },
+
+  { id:12, unit:1, diff:'easy',
+    q: "How does Euclidean geometry differ from spherical geometry regarding parallel lines?",
+    choices:[
+      "Spherical geometry has infinite parallel lines",
+      "Euclidean geometry has no parallel lines",
+      "In spherical geometry, there are NO parallel lines",
+      "They are identical"
+    ],
+    answer:2,
+    exp:"On a sphere, all 'straight lines' (great circles) eventually intersect — so parallel lines do not exist in spherical geometry." },
+
+  { id:13, unit:1, diff:'hard',
+    q: "A rotation of 180° about the origin maps (x, y) to:",
+    choices:["(-x, y)", "(x, -y)", "(-x, -y)", "(y, x)"],
+    answer:2,
+    exp:"180° rotation rule: (x, y) → (-x, -y). Both coordinates are negated." },
+
+  { id:14, unit:1, diff:'medium',
+    q: "The sum of angles in any triangle in Euclidean geometry is:",
+    choices:["90°", "180°", "270°", "360°"],
+    answer:1,
+    exp:"Triangle angle sum theorem: the three interior angles of any triangle always add to 180° in Euclidean geometry. (On a sphere this can be more!)" },
+
+  { id:15, unit:1, diff:'hard',
+    q: "Point (5, 2) is dilated by scale factor 1/2 centered at the origin. What are the new coordinates?",
+    choices:["(10, 4)", "(2.5, 1)", "(3, 1)", "(5, 1)"],
+    answer:1,
+    exp:"Dilation by 1/2 multiplies both coordinates by 1/2: (5×½, 2×½) = (2.5, 1)." },
+
+  { id:16, unit:1, diff:'medium',
+    q: "Which equation represents a line parallel to y = 3x − 5?",
+    choices:["y = -⅓x + 2", "y = 3x + 7", "y = ⅓x − 5", "y = -3x + 1"],
+    answer:1,
+    exp:"Parallel lines have the same slope. y = 3x + 7 has slope 3, matching y = 3x − 5." },
+
+  // ── UNIT 2: Logical Argument and Constructions ──────────────────
+
+  { id:20, unit:2, diff:'easy',
+    q: "A conditional statement is written as 'If P, then Q.' What is its CONVERSE?",
+    choices:["If not P, then not Q", "If Q, then P", "If not Q, then not P", "If P, then not Q"],
+    answer:1,
+    exp:"Converse: swap the hypothesis and conclusion — 'If Q, then P.' Remember: Converse = flip." },
+
+  { id:21, unit:2, diff:'easy',
+    q: "What is the INVERSE of 'If it is raining, then the ground is wet'?",
+    choices:[
+      "If the ground is wet, then it is raining",
+      "If the ground is not wet, then it is not raining",
+      "If it is not raining, then the ground is not wet",
+      "If it is raining, then the ground is not wet"
+    ],
+    answer:2,
+    exp:"Inverse: negate both the hypothesis AND conclusion. 'If it is NOT raining, then the ground is NOT wet.'" },
+
+  { id:22, unit:2, diff:'medium',
+    q: "What is the CONTRAPOSITIVE of 'If P, then Q'?",
+    choices:["If Q, then P", "If not P, then not Q", "If not Q, then not P", "If P, then not Q"],
+    answer:2,
+    exp:"Contrapositive: flip AND negate — 'If not Q, then not P.' The contrapositive is ALWAYS logically equivalent to the original statement." },
+
+  { id:23, unit:2, diff:'medium',
+    q: "The statement 'If a polygon has 3 sides, then it is a triangle' is true. Which MUST also be true?",
+    choices:["Its converse", "Its inverse", "Its contrapositive", "Its negation"],
+    answer:2,
+    exp:"The contrapositive always has the same truth value as the original. If the original is true, the contrapositive is true." },
+
+  { id:24, unit:2, diff:'hard',
+    q: "A conditional statement is FALSE. To disprove it, you need a:",
+    choices:["Proof by induction", "Counterexample", "Two-column proof", "Postulate"],
+    answer:1,
+    exp:"A single counterexample is enough to disprove a conditional statement — one case where the hypothesis is true but the conclusion is false." },
+
+  { id:25, unit:2, diff:'easy',
+    q: "Which tool is used in constructions to draw circles and arcs?",
+    choices:["Protractor", "Straight edge", "Compass", "Calculator"],
+    answer:2,
+    exp:"A compass draws arcs and circles. A straight edge (ruler without markings) draws straight lines. Together they are the classical construction tools." },
+
+  { id:26, unit:2, diff:'medium',
+    q: "To bisect an angle with a compass and straightedge, you draw arcs and then:",
+    choices:[
+      "Connect the original vertex to where the arcs intersect",
+      "Measure the angle with a protractor and halve it",
+      "Draw a parallel line through the vertex",
+      "Draw a perpendicular bisector"
+    ],
+    answer:0,
+    exp:"Draw an arc from the vertex to intersect both rays, then arcs of equal radius from those intersections. The line from the vertex through their intersection bisects the angle." },
+
+  { id:27, unit:2, diff:'medium',
+    q: "Which type of reasoning uses specific examples to form a general conclusion?",
+    choices:["Deductive reasoning", "Inductive reasoning", "Conditional reasoning", "Biconditional reasoning"],
+    answer:1,
+    exp:"Inductive reasoning: specific → general. Deductive reasoning: general → specific (using laws, postulates, theorems)." },
+
+  { id:28, unit:2, diff:'hard',
+    q: "The Vertical Angles Theorem states that vertical angles are congruent. This is an example of a:",
+    choices:["Postulate (assumed true)", "Theorem (proven from postulates)", "Counterexample", "Conditional that is false"],
+    answer:1,
+    exp:"A theorem must be proved using postulates, definitions, and previously proven theorems. Postulates are accepted without proof." },
+
+  { id:29, unit:2, diff:'medium',
+    q: "Two lines are cut by a transversal. Which angle pair are ALTERNATE INTERIOR angles?",
+    choices:[
+      "Same side of the transversal, between the parallel lines",
+      "Opposite sides of the transversal, between the parallel lines",
+      "Same side, outside the parallel lines",
+      "Opposite sides, outside the parallel lines"
+    ],
+    answer:1,
+    exp:"Alternate interior angles are on OPPOSITE sides of the transversal and BETWEEN the parallel lines. They are congruent when lines are parallel." },
+
+  { id:30, unit:2, diff:'easy',
+    q: "Corresponding angles formed by a transversal and parallel lines are:",
+    choices:["Supplementary", "Complementary", "Congruent", "Vertical"],
+    answer:2,
+    exp:"When parallel lines are cut by a transversal, corresponding angles (same position at each intersection) are CONGRUENT." },
+
+  { id:31, unit:2, diff:'medium',
+    q: "Two angles are supplementary. One measures 112°. What is the other?",
+    choices:["78°", "68°", "22°", "158°"],
+    answer:1,
+    exp:"Supplementary angles sum to 180°. 180° − 112° = 68°." },
+
+  { id:32, unit:2, diff:'hard',
+    q: "Using the Law of Detachment: 'If it is a square, then it is a rectangle.' A shape IS a square. What can you conclude?",
+    choices:[
+      "The shape might be a rectangle",
+      "The shape IS a rectangle",
+      "The shape is not necessarily a rectangle",
+      "Nothing can be concluded"
+    ],
+    answer:1,
+    exp:"Law of Detachment: If P → Q is true, and P is true, then Q must be true. The shape is definitely a rectangle." },
+
+  { id:33, unit:2, diff:'hard',
+    q: "The Law of Syllogism says: if P → Q and Q → R, then:",
+    choices:["Q → P", "P → R", "R → P", "P → Q → R"],
+    answer:1,
+    exp:"Law of Syllogism chains conditionals: If P → Q and Q → R, we can conclude P → R directly." },
+
+  { id:34, unit:2, diff:'easy',
+    q: "Co-interior (same-side interior) angles formed by a transversal and parallel lines are:",
+    choices:["Congruent", "Complementary", "Supplementary", "Equal to 45°"],
+    answer:2,
+    exp:"Co-interior (consecutive interior / same-side interior) angles sum to 180° (they are supplementary) when lines are parallel." },
+
+  { id:35, unit:2, diff:'medium',
+    q: "Which is a correct definition of a biconditional statement?",
+    choices:[
+      "P or Q",
+      "If P, then Q",
+      "P if and only if Q",
+      "Not P and not Q"
+    ],
+    answer:2,
+    exp:"A biconditional (P ↔ Q) means 'P if and only if Q' — both the conditional AND its converse are true." },
+
+  { id:36, unit:2, diff:'hard',
+    q: "Which statement about a perpendicular bisector is true?",
+    choices:[
+      "It bisects an angle",
+      "Every point on it is equidistant from the two endpoints of the segment",
+      "It passes through one endpoint of the segment",
+      "It is parallel to the segment"
+    ],
+    answer:1,
+    exp:"The Perpendicular Bisector Theorem: any point on the perpendicular bisector of a segment is equidistant from both endpoints." },
+
+  // ── UNIT 3: Proof and Congruence ────────────────────────────────
+
+  { id:40, unit:3, diff:'easy',
+    q: "Which congruence theorem states: if three sides of one triangle are congruent to three sides of another, the triangles are congruent?",
+    choices:["SAS", "ASA", "SSS", "AAS"],
+    answer:2,
+    exp:"SSS (Side-Side-Side): if all three pairs of corresponding sides are congruent, the triangles are congruent." },
+
+  { id:41, unit:3, diff:'easy',
+    q: "SAS congruence requires two congruent sides and:",
+    choices:[
+      "Any angle",
+      "The angle between those two sides (included angle)",
+      "The angle opposite the longest side",
+      "A right angle"
+    ],
+    answer:1,
+    exp:"SAS = Side-Angle-Side. The angle MUST be the one between (included by) the two congruent sides." },
+
+  { id:42, unit:3, diff:'medium',
+    q: "Two triangles have two pairs of congruent angles and the included side congruent. Which theorem applies?",
+    choices:["SSS", "SAS", "ASA", "HL"],
+    answer:2,
+    exp:"ASA (Angle-Side-Angle): two angles and the side between them. The side is 'included' between the two angles." },
+
+  { id:43, unit:3, diff:'medium',
+    q: "AAS differs from ASA because in AAS the congruent side is:",
+    choices:[
+      "Between the two angles",
+      "The hypotenuse",
+      "NOT between the two angles",
+      "Always the longest side"
+    ],
+    answer:2,
+    exp:"AAS (Angle-Angle-Side): two angles and a non-included side. ASA requires the side to be between the angles." },
+
+  { id:44, unit:3, diff:'hard',
+    q: "The HL (Hypotenuse-Leg) theorem applies ONLY to:",
+    choices:["All triangles", "Isosceles triangles", "Right triangles", "Equilateral triangles"],
+    answer:2,
+    exp:"HL only works for RIGHT triangles. You need the hypotenuse and one leg congruent. Only works because the Pythagorean theorem guarantees the third sides match." },
+
+  { id:45, unit:3, diff:'easy',
+    q: "In a two-column proof, the left column contains statements. What does the right column contain?",
+    choices:["Questions", "Reasons (justifications)", "Counterexamples", "Definitions only"],
+    answer:1,
+    exp:"Two-column proof: Statements on the left, Reasons (postulates, theorems, definitions, given info) on the right for each step." },
+
+  { id:46, unit:3, diff:'medium',
+    q: "The Pythagorean Theorem states that in a right triangle with legs a, b and hypotenuse c:",
+    choices:["a + b = c", "a² + b² = c²", "a² − b² = c²", "2a + 2b = c"],
+    answer:1,
+    exp:"Pythagorean Theorem: a² + b² = c². Only applies to RIGHT triangles, where c is the hypotenuse (opposite the right angle)." },
+
+  { id:47, unit:3, diff:'medium',
+    q: "A right triangle has legs of length 6 and 8. What is the hypotenuse?",
+    choices:["10", "14", "√28", "12"],
+    answer:0,
+    exp:"6² + 8² = 36 + 64 = 100. √100 = 10. This is the classic 3-4-5 Pythagorean triple scaled by 2." },
+
+  { id:48, unit:3, diff:'hard',
+    q: "The Exterior Angle Theorem states that an exterior angle of a triangle equals:",
+    choices:[
+      "180° minus the adjacent interior angle",
+      "The sum of the two non-adjacent interior angles",
+      "90° always",
+      "The largest interior angle"
+    ],
+    answer:1,
+    exp:"Exterior Angle Theorem: an exterior angle = sum of the two remote (non-adjacent) interior angles. This follows directly from the 180° triangle sum." },
+
+  { id:49, unit:3, diff:'medium',
+    q: "Which property justifies writing 'AB = AB' in a proof?",
+    choices:["Symmetric Property", "Transitive Property", "Reflexive Property", "Substitution Property"],
+    answer:2,
+    exp:"Reflexive Property: any segment (or angle) is congruent to itself. Written as AB ≅ AB or AB = AB. Very common in triangle proofs!" },
+
+  { id:50, unit:3, diff:'hard',
+    q: "If AB = CD and CD = EF, then AB = EF. This is the:",
+    choices:["Reflexive Property", "Symmetric Property", "Transitive Property", "Addition Property"],
+    answer:2,
+    exp:"Transitive Property: if a = b and b = c, then a = c. Crucial for chaining equalities in proofs." },
+
+  { id:51, unit:3, diff:'medium',
+    q: "An isosceles triangle has two congruent sides. The angles opposite those sides are:",
+    choices:["Supplementary", "Complementary", "Congruent (equal)", "Right angles"],
+    answer:2,
+    exp:"Isosceles Triangle Theorem: the BASE ANGLES (angles opposite the equal sides) are congruent." },
+
+  { id:52, unit:3, diff:'hard',
+    q: "In triangle ABC, angle A = 50°, angle B = 70°. What is angle C?",
+    choices:["60°", "80°", "120°", "130°"],
+    answer:0,
+    exp:"Triangle angle sum: 50° + 70° + angle C = 180° → angle C = 60°." },
+
+  { id:53, unit:3, diff:'hard',
+    q: "Which theorem proves that the base angles of an isosceles triangle are congruent?",
+    choices:[
+      "Pythagorean Theorem",
+      "Isosceles Triangle Theorem",
+      "Exterior Angle Theorem",
+      "Vertical Angles Theorem"
+    ],
+    answer:1,
+    exp:"The Isosceles Triangle Theorem (and its converse) is specifically about equal sides ↔ equal base angles." },
+
+  { id:54, unit:3, diff:'medium',
+    q: "CPCTC stands for:",
+    choices:[
+      "Congruent Parts Confirm Triangle Congruence",
+      "Corresponding Parts of Congruent Triangles are Congruent",
+      "Complete Proof Confirms Triangle Congruence",
+      "Corresponding Points Create Triangle Coordinates"
+    ],
+    answer:1,
+    exp:"CPCTC is used AFTER proving two triangles congruent to state that any pair of corresponding parts (sides or angles) are also congruent." },
+
+  { id:55, unit:3, diff:'hard',
+    q: "The Triangle Inequality Theorem states that the sum of any two sides must be:",
+    choices:[
+      "Equal to the third side",
+      "Less than the third side",
+      "Greater than the third side",
+      "Equal to twice the third side"
+    ],
+    answer:2,
+    exp:"For any triangle with sides a, b, c: a + b > c, a + c > b, and b + c > a. If this fails, no triangle can be formed." },
+
+  { id:56, unit:3, diff:'medium',
+    q: "Which set of side lengths CAN form a triangle?",
+    choices:["1, 2, 4", "3, 4, 5", "2, 3, 6", "5, 5, 11"],
+    answer:1,
+    exp:"Check triangle inequality: 3+4=7>5 ✓, 3+5=8>4 ✓, 4+5=9>3 ✓. The others fail (e.g., 1+2=3, not >4)." },
+
+  { id:57, unit:3, diff:'hard',
+    q: "In a right triangle, the median to the hypotenuse is:",
+    choices:[
+      "Equal to one leg",
+      "Half the hypotenuse",
+      "Equal to the hypotenuse",
+      "Twice the shorter leg"
+    ],
+    answer:1,
+    exp:"In a right triangle, the median drawn to the hypotenuse equals half the hypotenuse. This is a key theorem about right triangles." },
+
+  { id:58, unit:3, diff:'medium',
+    q: "The CONVERSE of the Pythagorean Theorem states: if a² + b² = c², then the triangle is:",
+    choices:["Isosceles", "Equilateral", "Obtuse", "Right"],
+    answer:3,
+    exp:"Converse of the Pythagorean Theorem: if the squares of two sides sum to the square of the third, the triangle is a RIGHT triangle." },
+
+  { id:59, unit:3, diff:'hard',
+    q: "In a two-column proof, you can use 'Given' as a reason for:",
+    choices:[
+      "Any statement you want to be true",
+      "Only the final conclusion",
+      "Information provided in the problem statement",
+      "Theorems that are assumed"
+    ],
+    answer:2,
+    exp:"'Given' is a reason used only for information stated in the problem — facts assumed to be true for this specific proof." },
+
+  { id:60, unit:3, diff:'hard',
+    q: "Which congruence shortcut does NOT exist (is NOT valid)?",
+    choices:["SSS", "SAS", "SSA", "ASA"],
+    answer:2,
+    exp:"SSA (Side-Side-Angle) is NOT a valid congruence theorem — it can lead to two different triangles (the ambiguous case). This is a common trap!" },
+
+  // Extra mixed hard questions for Boss Rush
+  { id:70, unit:1, diff:'hard',
+    q: "A figure undergoes a dilation by factor 2 then a reflection. Is the result similar or congruent to the original?",
+    choices:["Congruent (same size and shape)", "Similar only (same shape, different size)", "Neither", "Congruent only if angles match"],
+    answer:1,
+    exp:"Dilation changes size — so the result is SIMILAR but not congruent. Reflections alone preserve size, but dilation does not." },
+
+  { id:71, unit:2, diff:'hard',
+    q: "'All right angles are congruent.' This is best classified as a:",
+    choices:["Theorem", "Postulate", "Counterexample", "Biconditional"],
+    answer:1,
+    exp:"In Euclidean geometry, 'All right angles are congruent' is one of Euclid's postulates — accepted as true without proof." },
+
+  { id:72, unit:3, diff:'hard',
+    q: "To prove two triangles congruent using SAS, you need two sides and the included angle. 'Included' means:",
+    choices:[
+      "The largest angle",
+      "The angle formed by those two sides",
+      "Any angle in the triangle",
+      "The angle opposite the shorter side"
+    ],
+    answer:1,
+    exp:"The included angle is literally formed by the two sides — its vertex is where the two sides meet." },
+
+  { id:73, unit:1, diff:'hard',
+    q: "A point (a, b) is rotated 270° counterclockwise about the origin. Its new position is:",
+    choices:["(-b, a)", "(b, -a)", "(-a, -b)", "(a, b)"],
+    answer:1,
+    exp:"270° counterclockwise = 90° clockwise. Rule: (x, y) → (y, -x). So (a, b) → (b, -a)." },
+
+  { id:74, unit:2, diff:'hard',
+    q: "You want to prove: 'If two lines are cut by a transversal and alternate interior angles are congruent, then the lines are parallel.' This uses:",
+    choices:[
+      "Inductive reasoning",
+      "A counterexample",
+      "Deductive reasoning and postulates",
+      "A biconditional statement"
+    ],
+    answer:2,
+    exp:"Geometric proofs use DEDUCTIVE reasoning — applying postulates and theorems to reach conclusions step by step." },
+
+  { id:75, unit:3, diff:'hard',
+    q: "An equilateral triangle has all three sides equal. Using the Isosceles Triangle Theorem, each angle must be:",
+    choices:["45°", "60°", "90°", "72°"],
+    answer:1,
+    exp:"All three angles are equal and must sum to 180°. 180° ÷ 3 = 60° each. Confirmed by the isosceles theorem: each pair of equal sides gives equal base angles." },
+
+  // ── VISUAL QUESTIONS (SVG diagrams) ─────────────────────────────
+
+  // V1: Transversal with parallel lines — find angle x
+  { id:101, unit:2, diff:'medium', visual: 'transversal_cointerior',
+    q: "Lines m and n are parallel, cut by transversal t. Angle 1 = 65°. What is angle x (co-interior / same-side interior)?",
+    choices:["65°", "115°", "125°", "55°"],
+    answer:1,
+    exp:"Co-interior (same-side interior) angles are supplementary when lines are parallel. 180° − 65° = 115°." },
+
+  // V2: Transversal — alternate interior angles
+  { id:102, unit:2, diff:'easy', visual: 'transversal_alt_interior',
+    q: "Two parallel lines are cut by a transversal. Angle 1 = 72°. What is angle x (alternate interior)?",
+    choices:["108°", "72°", "18°", "144°"],
+    answer:1,
+    exp:"Alternate interior angles are congruent when lines are parallel. Angle x = 72°." },
+
+  // V3: Corresponding angles
+  { id:103, unit:2, diff:'easy', visual: 'transversal_corresponding',
+    q: "In the diagram, lines p ∥ q. Angle 1 = 55°. What is angle x (corresponding angle)?",
+    choices:["125°", "55°", "45°", "135°"],
+    answer:1,
+    exp:"Corresponding angles are congruent when lines are parallel. Angle x = 55°." },
+
+  // V4: Triangle — find missing angle
+  { id:104, unit:3, diff:'easy', visual: 'triangle_missing_angle',
+    q: "In the triangle shown, two angles are 48° and 76°. What is the missing angle x?",
+    choices:["56°", "66°", "46°", "76°"],
+    answer:0,
+    exp:"Triangle angle sum: 48° + 76° + x = 180° → x = 180° − 124° = 56°." },
+
+  // V5: Exterior angle theorem
+  { id:105, unit:3, diff:'medium', visual: 'exterior_angle',
+    q: "In the triangle, the two remote interior angles are 40° and 65°. What is the exterior angle x?",
+    choices:["75°", "105°", "115°", "95°"],
+    answer:1,
+    exp:"Exterior Angle Theorem: exterior angle = sum of the two non-adjacent interior angles. x = 40° + 65° = 105°." },
+
+  // V6: Supplementary angles on a straight line
+  { id:106, unit:2, diff:'easy', visual: 'supplementary_line',
+    q: "Angles a and b form a straight line (linear pair). Angle a = 38°. What is angle b?",
+    choices:["52°", "142°", "38°", "152°"],
+    answer:1,
+    exp:"A linear pair sums to 180°. b = 180° − 38° = 142°." },
+
+  // V7: Vertical angles
+  { id:107, unit:2, diff:'easy', visual: 'vertical_angles',
+    q: "Two lines intersect forming 4 angles. Angle 1 = 130°. What are the measures of angle 2 (adjacent) and angle 3 (vertical)?",
+    choices:["Angle 2 = 130°, Angle 3 = 50°", "Angle 2 = 50°, Angle 3 = 130°", "Both 65°", "Angle 2 = 40°, Angle 3 = 140°"],
+    answer:1,
+    exp:"Vertical angles are congruent: angle 3 = 130°. Adjacent angles are supplementary: angle 2 = 180° − 130° = 50°." },
+
+  // V8: Isosceles triangle angles
+  { id:108, unit:3, diff:'medium', visual: 'isosceles_triangle',
+    q: "Triangle ABC is isosceles with AB = AC. Angle A = 50°. What are angles B and C?",
+    choices:["B = 50°, C = 80°", "B = C = 65°", "B = C = 50°", "B = 40°, C = 90°"],
+    answer:1,
+    exp:"Isosceles triangle: base angles B and C are equal. (180° − 50°) ÷ 2 = 65° each." },
+
+  // V9: Coordinate plane — identify quadrant after reflection
+  { id:109, unit:1, diff:'medium', visual: 'coordinate_reflection',
+    q: "Point A is at (3, 4) in Quadrant I. After reflection across the y-axis, in which quadrant is A'?",
+    choices:["Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV"],
+    answer:1,
+    exp:"Reflecting across the y-axis negates x: (3, 4) → (−3, 4). Negative x, positive y = Quadrant II." },
+
+  // V10: Transversal — find x using equation
+  { id:110, unit:2, diff:'hard', visual: 'transversal_algebra',
+    q: "Parallel lines are cut by a transversal. Angle 1 = (3x + 15)° and its alternate interior angle = (5x − 9)°. Find x.",
+    choices:["x = 10", "x = 12", "x = 6", "x = 8"],
+    answer:1,
+    exp:"Alternate interior angles are equal: 3x + 15 = 5x − 9 → 24 = 2x → x = 12." },
+
+  // V11: Right triangle — find missing leg with Pythagorean theorem
+  { id:111, unit:3, diff:'medium', visual: 'right_triangle_pythag',
+    q: "A right triangle has hypotenuse = 13 and one leg = 5. What is the other leg?",
+    choices:["8", "12", "10", "√144"],
+    answer:1,
+    exp:"a² + b² = c² → 5² + b² = 13² → 25 + b² = 169 → b² = 144 → b = 12. (Classic 5-12-13 triple!)" },
+
+  // V12: Angles in a diagram — find x with algebra
+  { id:112, unit:2, diff:'hard', visual: 'angle_algebra',
+    q: "Two angles form a linear pair. One is (2x + 30)° and the other is (4x)°. Find x.",
+    choices:["x = 20", "x = 25", "x = 30", "x = 15"],
+    answer:1,
+    exp:"Linear pair sums to 180°: (2x + 30) + 4x = 180 → 6x + 30 = 180 → 6x = 150 → x = 25." },
+
+  // V13: Corresponding angles with algebra
+  { id:113, unit:2, diff:'hard', visual: 'corresponding_algebra',
+    q: "Parallel lines cut by a transversal. Corresponding angles are (6x − 4)° and (4x + 16)°. Find x.",
+    choices:["x = 8", "x = 10", "x = 12", "x = 6"],
+    answer:1,
+    exp:"Corresponding angles are equal: 6x − 4 = 4x + 16 → 2x = 20 → x = 10." },
+
+  // V14: Polygon exterior angle sum
+  { id:114, unit:3, diff:'medium', visual: 'polygon_exterior',
+    q: "A regular hexagon (6 sides) is shown. What is the measure of each INTERIOR angle?",
+    choices:["108°", "120°", "135°", "60°"],
+    answer:1,
+    exp:"Sum of interior angles = (n−2)×180° = (6−2)×180° = 720°. Each interior angle = 720°÷6 = 120°." },
+
+  // V15: Complementary angles
+  { id:115, unit:2, diff:'easy', visual: 'complementary_angles',
+    q: "Angle A and Angle B are complementary. Angle A = 34°. What is Angle B?",
+    choices:["146°", "56°", "66°", "46°"],
+    answer:1,
+    exp:"Complementary angles sum to 90°. B = 90° − 34° = 56°." },
+
+  // V16: Pythagorean converse — is it a right triangle?
+  { id:116, unit:3, diff:'medium', visual: 'pythag_converse',
+    q: "A triangle has sides 8, 15, and 17. Is it a right triangle?",
+    choices:["No — 8²+15² ≠ 17²", "Yes — 8²+15² = 17²", "Cannot determine", "Only if angles are given"],
+    answer:1,
+    exp:"Check: 8² + 15² = 64 + 225 = 289 = 17². Since a²+b²=c², this is a right triangle by the Converse of the Pythagorean Theorem." },
+
+  // V17: Midpoint on a coordinate grid
+  { id:117, unit:1, diff:'easy', visual: 'midpoint_grid',
+    q: "On the coordinate grid, point A is at (−2, 1) and point B is at (4, 5). Where is the midpoint M?",
+    choices:["(1, 3)", "(2, 3)", "(1, 4)", "(3, 6)"],
+    answer:0,
+    exp:"Midpoint = ((−2+4)/2, (1+5)/2) = (2/2, 6/2) = (1, 3)." },
+
+  // V18: Angle bisector
+  { id:118, unit:2, diff:'medium', visual: 'angle_bisector',
+    q: "Ray BD bisects angle ABC. Angle ABC = 84°. What is angle ABD?",
+    choices:["84°", "42°", "168°", "21°"],
+    answer:1,
+    exp:"An angle bisector divides the angle into two equal halves. 84° ÷ 2 = 42°." },
+
+  // V19: Triangle congruence from diagram
+  { id:119, unit:3, diff:'medium', visual: 'triangle_congruence_sas',
+    q: "Two triangles share a side. The diagram shows two pairs of equal sides and the included angle is congruent. Which theorem proves congruence?",
+    choices:["SSS", "SAS", "ASA", "HL"],
+    answer:1,
+    exp:"Two sides and the INCLUDED angle (the angle between those sides) = SAS congruence theorem." },
+
+  // V20: Dilation on coordinate grid
+  { id:120, unit:1, diff:'hard', visual: 'dilation_grid',
+    q: "Triangle with vertices at (1,1), (3,1), (1,3) is dilated by scale factor 2 about the origin. What are the new vertices?",
+    choices:["(2,2),(6,2),(2,6)", "(2,2),(4,2),(2,4)", "(3,3),(5,3),(3,5)", "(1,2),(3,2),(1,4)"],
+    answer:0,
+    exp:"Dilation by scale factor 2 multiplies every coordinate by 2. (1,1)→(2,2), (3,1)→(6,2), (1,3)→(2,6)." },
+];
+
+// ================================================================
+//  ENEMIES / BOSS CONFIG
+// ================================================================
+const ENEMIES = {
+  unit1: [
+    { name:"Coordinate Creeper", sprite:"🐢", type:"Unit 1 Monster • Basic", hp:60, maxHp:60 },
+    { name:"Slope Slime",        sprite:"🟢", type:"Unit 1 Monster • Normal", hp:80, maxHp:80 },
+    { name:"Transform Troll",    sprite:"👺", type:"Unit 1 Monster • Elite",  hp:100, maxHp:100 },
+  ],
+  unit2: [
+    { name:"Logic Lich",         sprite:"💀", type:"Unit 2 Monster • Basic",  hp:80, maxHp:80 },
+    { name:"Contradiction Crow", sprite:"🐦‍⬛", type:"Unit 2 Monster • Normal", hp:100, maxHp:100 },
+    { name:"Proof Phantom",      sprite:"👻", type:"Unit 2 Monster • Elite",  hp:120, maxHp:120 },
+  ],
+  unit3: [
+    { name:"Congruence Cobra",   sprite:"🐍", type:"Unit 3 Monster • Basic",  hp:100, maxHp:100 },
+    { name:"Triangle Terror",    sprite:"🔺", type:"Unit 3 Monster • Normal", hp:130, maxHp:130 },
+    { name:"Theorem Titan",      sprite:"🗿", type:"Unit 3 Monster • Elite",  hp:160, maxHp:160 },
+  ],
+  boss1: { name:"THE COORDINATE DRAGON", sprite:"🐉", type:"⚠️ BOSS — Unit 1 Final",    hp:200, maxHp:200 },
+  boss2: { name:"LOGIC OVERLORD",         sprite:"👁️",  type:"⚠️ BOSS — Unit 2 Final",    hp:250, maxHp:250 },
+  boss3: { name:"GRAND PROOF DEMON",      sprite:"😈", type:"⚠️ BOSS — FINAL BOSS",       hp:300, maxHp:300 },
+};
+
+// ================================================================
+//  GAME STATE
+// ================================================================
+let state = {
+  mode: 'campaign',
+  unit: 1,
+  questions: [],
+  qIndex: 0,
+  answered: false,
+  score: 0,
+  xp: 0,
+  level: 1,
+  hp: 100,
+  maxHp: 100,
+  streak: 0,
+  bestStreak: 0,
+  correct: 0,
+  wrong: 0,
+  history: [],
+  enemy: null,
+  enemyHp: 0,
+  timerVal: 0,
+  timerInterval: null,
+  timerEnabled: false,
+  lives: 3,    // survival
+  selectedUnit: 1,
+};
+
+// Avatars per level
+const AVATARS = ['🧙‍♂️','🧙‍♂️','⚔️','🗡️','🛡️','🔮','🌟','👑','🏆','⚡','🌌'];
+const LEVEL_NAMES = ['Novice','Apprentice','Adept','Scholar','Warrior','Champion','Master','Grandmaster','Legend','Archmage','Geo God'];
+
+// ================================================================
+//  INIT
+// ================================================================
+window.onload = () => {
+  buildStars();
+  loadSavedProgress();
+};
+
+function buildStars() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%; top:${Math.random()*100}%;
+      animation-duration:${2+Math.random()*4}s;
+      animation-delay:${Math.random()*4}s;
+    `;
+    container.appendChild(s);
+  }
+}
+
+function loadSavedProgress() {
+  const saved = localStorage.getItem('geoquest_save');
+  if (saved) {
+    const d = JSON.parse(saved);
+    const el = document.getElementById('saved-progress');
+    el.innerHTML = `💾 Saved: Level ${d.level} ${LEVEL_NAMES[d.level-1] || ''} • Score ${d.score}`;
+    // restore state
+    state.score = d.score || 0;
+    state.xp = d.xp || 0;
+    state.level = d.level || 1;
+  }
+}
+
+function saveProgress() {
+  localStorage.setItem('geoquest_save', JSON.stringify({
+    score: state.score, xp: state.xp, level: state.level
+  }));
+}
+
+// ================================================================
+//  MODE LAUNCHING
+// ================================================================
+let pendingMode = null;
+
+function startMode(mode) {
+  document.getElementById('unit-picker').style.display = 'none';
+  if (mode === 'unit') {
+    document.getElementById('unit-picker').style.display = 'block';
+    pendingMode = 'unit';
+    return;
+  }
+  pendingMode = null;
+  launchGame(mode, null);
+}
+
+function selectUnit(n, el) {
+  state.selectedUnit = n;
+  document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function launchUnitDrill() {
+  launchGame('unit', state.selectedUnit);
+}
+
+function launchGame(mode, unitNum) {
+  state.mode = mode;
+  state.qIndex = 0;
+  state.answered = false;
+  state.correct = 0;
+  state.wrong = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.history = [];
+  state.lives = 3;
+  state.timerEnabled = false;
+  state.hp = state.maxHp;
+
+  // Build question set
+  let pool = [...QUESTIONS];
+
+  if (mode === 'campaign') {
+    pool = QUESTIONS.filter(q => q.unit === 1).slice(0, 6)
+      .concat(QUESTIONS.filter(q => q.unit === 2).slice(0, 6))
+      .concat(QUESTIONS.filter(q => q.unit === 3).slice(0, 6));
+    pool = shuffle(pool).slice(0, 18);
+    pool.push(...QUESTIONS.filter(q => q.diff === 'hard').slice(0, 5));
+  } else if (mode === 'survival') {
+    pool = shuffle([...QUESTIONS]);
+    state.lives = 3;
+  } else if (mode === 'speed') {
+    pool = shuffle([...QUESTIONS]).slice(0, 20);
+    state.timerEnabled = true;
+  } else if (mode === 'boss') {
+    pool = QUESTIONS.filter(q => q.diff === 'hard');
+    pool = shuffle(pool);
+  } else if (mode === 'unit') {
+    pool = QUESTIONS.filter(q => q.unit === unitNum);
+    pool = shuffle(pool);
+  } else if (mode === 'random') {
+    pool = shuffle([...QUESTIONS]).slice(0, 25);
+  }
+
+  state.questions = pool;
+
+  // Pick first enemy
+  state.enemy = pickEnemy(0, mode);
+  state.enemyHp = state.enemy.hp;
+
+  showScreen('game-screen');
+  renderHeader();
+  renderQuestion();
+}
+
+function pickEnemy(qIndex, mode) {
+  if (mode === 'boss') {
+    const bossArr = [ENEMIES.boss1, ENEMIES.boss2, ENEMIES.boss3];
+    return bossArr[Math.floor(qIndex / 5) % 3];
+  }
+  const unit = state.questions[qIndex]?.unit || 1;
+  const key = `unit${unit}`;
+  const arr = ENEMIES[key];
+  const idx = Math.min(Math.floor(qIndex / 4), arr.length - 1);
+  return arr[idx];
+}
+
+// ================================================================
+//  RENDERING
+// ================================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderHeader() {
+  document.getElementById('player-avatar').textContent = AVATARS[Math.min(state.level-1, AVATARS.length-1)];
+  document.getElementById('player-name').textContent = LEVEL_NAMES[Math.min(state.level-1, LEVEL_NAMES.length-1)].toUpperCase();
+  document.getElementById('player-level').textContent = `LVL ${state.level}`;
+  document.getElementById('score-display').textContent = state.score;
+  updateStreakDisplay();
+  updateBars();
+  updateLives();
+}
+
+function updateBars() {
+  const xpNeeded = state.level * 100;
+  const xpPct = Math.min((state.xp / xpNeeded) * 100, 100);
+  const hpPct = Math.min((state.hp / state.maxHp) * 100, 100);
+  document.getElementById('hp-bar').style.width = hpPct + '%';
+  document.getElementById('hp-text').textContent = `${state.hp}/${state.maxHp}`;
+  document.getElementById('xp-bar').style.width = xpPct + '%';
+  document.getElementById('xp-text').textContent = `${state.xp}/${xpNeeded}`;
+}
+
+function updateStreakDisplay() {
+  const el = document.getElementById('streak-display');
+  const fire = document.getElementById('streak-fire');
+  el.textContent = state.streak;
+  fire.style.display = state.streak >= 3 ? 'inline-block' : 'none';
+}
+
+function updateLives() {
+  // Only relevant in survival
+}
+
+function renderEnemy() {
+  const e = state.enemy;
+  document.getElementById('enemy-sprite').textContent = e.sprite;
+  document.getElementById('enemy-name').textContent = e.name;
+  document.getElementById('enemy-type').textContent = e.type;
+  const pct = (state.enemyHp / e.maxHp) * 100;
+  document.getElementById('enemy-hp-bar').style.width = Math.max(0, pct) + '%';
+  document.getElementById('enemy-hp-text').textContent = `${Math.max(0, state.enemyHp)} / ${e.maxHp} HP`;
+}
+
+function renderQuestion() {
+  if (state.qIndex >= state.questions.length) {
+    endGame(true);
+    return;
+  }
+
+  const q = state.questions[state.qIndex];
+  state.answered = false;
+
+  // Update enemy if needed
+  const newEnemy = pickEnemy(state.qIndex, state.mode);
+  if (newEnemy !== state.enemy) {
+    state.enemy = newEnemy;
+    state.enemyHp = newEnemy.hp;
+  }
+  renderEnemy();
+
+  // Progress dots
+  const track = document.getElementById('progress-track');
+  track.innerHTML = '';
+  state.questions.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot' +
+      (i < state.qIndex ? (state.history[i]?.correct ? ' done-correct' : ' done-wrong') :
+       i === state.qIndex ? ' current' : '');
+    track.appendChild(dot);
+  });
+
+  // Unit tag
+  const tag = document.getElementById('unit-tag');
+  tag.className = `unit-tag unit-${q.unit}`;
+  tag.textContent = `UNIT ${q.unit} • ${q.diff.toUpperCase()}`;
+
+  // Q number
+  document.getElementById('q-number').textContent =
+    `Question ${state.qIndex + 1} of ${state.questions.length}`;
+
+  // Q text
+  document.getElementById('q-text').textContent = q.q;
+
+  // Visual diagram
+  const visualEl = document.getElementById('q-visual');
+  if (q.visual) {
+    visualEl.style.display = 'flex';
+    visualEl.innerHTML = buildSVG(q.visual);
+  } else {
+    visualEl.style.display = 'none';
+    visualEl.innerHTML = '';
+  }
+
+  // Choices
+  const grid = document.getElementById('choices-grid');
+  grid.innerHTML = '';
+  const labels = ['A','B','C','D'];
+  q.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="choice-label">${labels[i]}</span>${c}`;
+    btn.onclick = () => handleAnswer(i);
+    grid.appendChild(btn);
+  });
+
+  // Explanation hidden
+  const expBox = document.getElementById('explanation-box');
+  expBox.className = 'explanation-box';
+
+  // Next btn hidden
+  document.getElementById('next-btn').style.display = 'none';
+
+  // Timer
+  clearInterval(state.timerInterval);
+  if (state.timerEnabled) {
+    state.timerVal = 15;
+    updateTimerDisplay();
+    state.timerInterval = setInterval(() => {
+      state.timerVal--;
+      updateTimerDisplay();
+      if (state.timerVal <= 0) {
+        clearInterval(state.timerInterval);
+        if (!state.answered) handleAnswer(-1); // time out = wrong
+      }
+    }, 1000);
+  } else if (state.mode === 'boss') {
+    state.timerVal = 30;
+    state.timerEnabled = true;
+    updateTimerDisplay();
+    state.timerInterval = setInterval(() => {
+      state.timerVal--;
+      updateTimerDisplay();
+      if (state.timerVal <= 0) {
+        clearInterval(state.timerInterval);
+        if (!state.answered) handleAnswer(-1);
+      }
+    }, 1000);
+  } else {
+    document.getElementById('timer-val').textContent = '∞';
+    document.getElementById('timer-display').className = 'timer-display normal';
+  }
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer-display');
+  const val = document.getElementById('timer-val');
+  val.textContent = state.timerVal + 's';
+  el.className = `timer-display ${state.timerVal <= 5 ? 'warning' : 'normal'}`;
+}
+
+// ================================================================
+//  ANSWER HANDLING
+// ================================================================
+function handleAnswer(choiceIdx) {
+  if (state.answered) return;
+  state.answered = true;
+  clearInterval(state.timerInterval);
+
+  const q = state.questions[state.qIndex];
+  const isCorrect = choiceIdx === q.answer;
+  const buttons = document.querySelectorAll('.choice-btn');
+
+  buttons.forEach(b => b.disabled = true);
+
+  if (isCorrect) {
+    buttons[choiceIdx].classList.add('correct');
+    onCorrect(q);
+  } else {
+    if (choiceIdx >= 0) buttons[choiceIdx].classList.add('wrong');
+    buttons[q.answer].classList.add('correct');
+    onWrong(q);
+  }
+
+  // Show explanation
+  const expBox = document.getElementById('explanation-box');
+  const expTitle = document.getElementById('exp-title');
+  const expText = document.getElementById('exp-text');
+
+  if (isCorrect) {
+    expBox.className = 'explanation-box show';
+    expTitle.className = 'exp-title correct-title';
+    expTitle.textContent = '✅ CORRECT!';
+  } else {
+    expBox.className = 'explanation-box wrong-exp show';
+    expTitle.className = 'exp-title wrong-title';
+    expTitle.textContent = choiceIdx === -1 ? '⏱ TIME\'S UP!' : '❌ WRONG!';
+  }
+  expText.textContent = q.exp;
+
+  state.history.push({ q: q.q, correct: isCorrect, correctAnswer: q.choices[q.answer] });
+
+  // Next button
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.style.display = 'inline-block';
+  if (state.qIndex >= state.questions.length - 1) {
+    nextBtn.textContent = 'VIEW RESULTS 🏆';
+  } else {
+    nextBtn.textContent = 'NEXT BATTLE ⚔️';
+  }
+}
+
+function onCorrect(q) {
+  state.correct++;
+  state.streak++;
+  if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+  // XP
+  const diffXP = { easy: 20, medium: 35, hard: 55 };
+  let earned = diffXP[q.diff] || 25;
+  if (state.streak >= 5) earned = Math.round(earned * 1.5);
+  else if (state.streak >= 3) earned = Math.round(earned * 1.25);
+  state.xp += earned;
+  state.score += earned;
+
+  // Enemy damage
+  const dmg = { easy: 20, medium: 30, hard: 50 }[q.diff] || 25;
+  state.enemyHp = Math.max(0, state.enemyHp - dmg);
+
+  // Popups
+  spawnPopup(`+${earned} XP`, 'xp-popup');
+  spawnPopup(`-${dmg} HP`, 'damage-popup', true);
+
+  // Streak combos
+  if (state.streak === 3) showCombo('🔥 3 STREAK! +25% XP!');
+  if (state.streak === 5) showCombo('⚡ 5 STREAK! +50% XP!');
+  if (state.streak === 10) showCombo('💫 10 STREAK!! LEGENDARY!');
+
+  // Level up
+  checkLevelUp();
+  updateBars();
+  updateStreakDisplay();
+  updatePassRateWidget();
+  renderEnemy();
+  playTone(660, 0.1, 'square');
+}
+
+function onWrong(q) {
+  state.wrong++;
+  state.streak = 0;
+
+  // HP loss
+  const dmg = { easy: 10, medium: 18, hard: 25 }[q.diff] || 15;
+  state.hp = Math.max(0, state.hp - dmg);
+
+  // Survival: lose a life
+  if (state.mode === 'survival') {
+    state.lives = Math.max(0, state.lives - 1);
+    if (state.lives <= 0) {
+      setTimeout(() => endGame(false), 1500);
+    }
+  }
+
+  updateBars();
+  updateStreakDisplay();
+  updatePassRateWidget();
+  playTone(200, 0.15, 'sawtooth');
+}
+
+function checkLevelUp() {
+  const xpNeeded = state.level * 100;
+  if (state.xp >= xpNeeded) {
+    state.xp -= xpNeeded;
+    state.level++;
+    state.maxHp += 20;
+    state.hp = Math.min(state.hp + 30, state.maxHp);
+    showLevelUp();
+    saveProgress();
+  }
+}
+
+// ================================================================
+//  UI EFFECTS
+// ================================================================
+function spawnPopup(text, cls, isEnemy = false) {
+  const el = document.createElement('div');
+  el.className = cls;
+  el.textContent = text;
+  const x = isEnemy
+    ? (window.innerWidth * 0.5 + (Math.random() * 100 - 50))
+    : (window.innerWidth * 0.2 + Math.random() * 100);
+  const y = window.innerHeight * 0.3 + Math.random() * 50;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+function showCombo(text) {
+  const el = document.createElement('div');
+  el.className = 'combo-banner';
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+function showLevelUp() {
+  const modal = document.getElementById('levelup-modal');
+  document.getElementById('levelup-desc').innerHTML =
+    `You reached <span style="color:var(--gold)">Level ${state.level}</span>!<br>
+    You are now: <span style="color:var(--accent2)">${LEVEL_NAMES[Math.min(state.level-1, LEVEL_NAMES.length-1)]}</span><br>
+    +30 HP restored!`;
+  modal.classList.add('show');
+  renderHeader();
+  playTone(880, 0.2, 'sine');
+  setTimeout(() => playTone(1100, 0.2, 'sine'), 200);
+}
+
+function closeLevelUp() {
+  document.getElementById('levelup-modal').classList.remove('show');
+}
+
+// Web Audio synth
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function playTone(freq, vol, type) {
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.3);
+  } catch(e) {}
+}
+
+// ================================================================
+//  NAVIGATION
+// ================================================================
+function nextQuestion() {
+  state.qIndex++;
+  renderQuestion();
+}
+
+function quitGame() {
+  clearInterval(state.timerInterval);
+  endGame(false);
+}
+
+function goHome() {
+  clearInterval(state.timerInterval);
+  showScreen('title-screen');
+  document.getElementById('unit-picker').style.display = 'none';
+}
+
+function playAgain() {
+  clearInterval(state.timerInterval);
+  launchGame(state.mode, state.selectedUnit);
+}
+
+// ================================================================
+//  END GAME / RESULTS
+// ================================================================
+function endGame(victory) {
+  clearInterval(state.timerInterval);
+  saveProgress();
+
+  const total = state.correct + state.wrong;
+  const pct = total > 0 ? Math.round((state.correct / total) * 100) : 0;
+
+  // Grade
+  let grade, gradeColor;
+  if (pct >= 95) { grade = 'A+'; gradeColor = '#f59e0b'; }
+  else if (pct >= 90) { grade = 'A'; gradeColor = '#f59e0b'; }
+  else if (pct >= 80) { grade = 'B'; gradeColor = '#10b981'; }
+  else if (pct >= 70) { grade = 'C'; gradeColor = '#06b6d4'; }
+  else if (pct >= 60) { grade = 'D'; gradeColor = '#f97316'; }
+  else { grade = 'F'; gradeColor = '#ef4444'; }
+
+  const gradeEl = document.getElementById('grade-display');
+  gradeEl.textContent = grade;
+  gradeEl.style.color = gradeColor;
+
+  const titleEl = document.getElementById('results-title');
+  const emojiEl = document.getElementById('results-emoji');
+  if (pct >= 70) {
+    titleEl.className = 'results-title victory';
+    titleEl.textContent = pct === 100 ? '🌟 PERFECT!' : 'VICTORY!';
+    emojiEl.textContent = pct >= 90 ? '🏆' : '🎉';
+  } else {
+    titleEl.className = 'results-title defeat';
+    titleEl.textContent = state.lives === 0 ? 'DEFEATED...' : 'NEEDS WORK';
+    emojiEl.textContent = '💀';
+  }
+
+  // Stats grid
+  const grid = document.getElementById('results-grid');
+  grid.innerHTML = `
+    <div class="result-stat">
+      <div class="r-label">ACCURACY</div>
+      <div class="r-val ${pct>=70?'green':'red'}">${pct}%</div>
+    </div>
+    <div class="result-stat">
+      <div class="r-label">CORRECT</div>
+      <div class="r-val green">${state.correct}</div>
+    </div>
+    <div class="result-stat">
+      <div class="r-label">WRONG</div>
+      <div class="r-val red">${state.wrong}</div>
+    </div>
+    <div class="result-stat">
+      <div class="r-label">BEST STREAK</div>
+      <div class="r-val gold">🔥 ${state.bestStreak}</div>
+    </div>
+    <div class="result-stat">
+      <div class="r-label">XP EARNED</div>
+      <div class="r-val blue">${state.score} pts</div>
+    </div>
+    <div class="result-stat">
+      <div class="r-label">LEVEL</div>
+      <div class="r-val gold">LVL ${state.level}</div>
+    </div>
+  `;
+
+  // Review list
+  const list = document.getElementById('review-list');
+  list.innerHTML = '';
+  state.history.forEach((h, i) => {
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    div.innerHTML = `
+      <div class="review-icon">${h.correct ? '✅' : '❌'}</div>
+      <div>
+        <div class="review-q">Q${i+1}: ${h.q.substring(0,80)}${h.q.length>80?'...':''}</div>
+        ${!h.correct ? `<div class="review-a-wrong">Answer: ${h.correctAnswer}</div>` : '<div class="review-a-correct">Correct!</div>'}
+      </div>
+    `;
+    list.appendChild(div);
+  });
+
+  showScreen('results-screen');
+  renderExamPrediction();
+
+  // Victory sounds
+  if (pct >= 70) {
+    [440, 550, 660, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.15, 'sine'), i * 150));
+  } else {
+    playTone(220, 0.2, 'sawtooth');
+  }
+}
+
+// ================================================================
+//  UTILS
+// ================================================================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ================================================================
+//  PASS RATE ALGORITHM
+//  Weighted model:
+//  - Base: rolling accuracy over answered questions
+//  - Diff weighting: hard questions matter 2x, medium 1.5x, easy 1x
+//  - Unit coverage penalty: if you haven't touched a unit, -10% per missing unit
+//  - Minimum data guard: < 5 questions answered → show "--" (not enough data)
+// ================================================================
+function computePassRate() {
+  const total = state.correct + state.wrong;
+  if (total < 3) return null; // not enough data
+
+  // Weighted accuracy from history
+  let weightedCorrect = 0, weightedTotal = 0;
+  const diffWeight = { easy: 1, medium: 1.5, hard: 2 };
+  state.history.forEach((h, i) => {
+    const q = state.questions[i];
+    const w = diffWeight[q?.diff] || 1;
+    weightedTotal += w;
+    if (h.correct) weightedCorrect += w;
+  });
+
+  let baseAccuracy = weightedTotal > 0 ? weightedCorrect / weightedTotal : 0;
+
+  // Unit coverage: which units have been attempted?
+  const unitsSeen = new Set(
+    state.history.map((_, i) => state.questions[i]?.unit).filter(Boolean)
+  );
+  const allUnits = [1, 2, 3];
+  const missingUnits = allUnits.filter(u => !unitsSeen.has(u));
+  // Each missing unit deducts 8% (exam covers all 3 equally)
+  const coveragePenalty = missingUnits.length * 0.08;
+
+  // Recent trend: if last 5 are better than overall, small boost
+  const recentSlice = state.history.slice(-5);
+  if (recentSlice.length >= 3) {
+    const recentAcc = recentSlice.filter(h => h.correct).length / recentSlice.length;
+    if (recentAcc > baseAccuracy) baseAccuracy = baseAccuracy * 0.7 + recentAcc * 0.3;
+  }
+
+  const predicted = Math.max(0, Math.min(100, Math.round((baseAccuracy - coveragePenalty) * 100)));
+  return { predicted, unitsSeen, missingUnits };
+}
+
+function updatePassRateWidget() {
+  const result = computePassRate();
+  const valEl = document.getElementById('pass-rate-val');
+  const barEl = document.getElementById('pass-rate-bar');
+  if (!result) {
+    valEl.textContent = '—';
+    valEl.className = 'pass-rate-val borderline';
+    barEl.style.width = '0%';
+    barEl.style.background = 'var(--dim)';
+    return;
+  }
+  const p = result.predicted;
+  valEl.textContent = p + '%';
+  barEl.style.width = p + '%';
+  if (p >= 75) {
+    valEl.className = 'pass-rate-val passing';
+    barEl.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+  } else if (p >= 60) {
+    valEl.className = 'pass-rate-val borderline';
+    barEl.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
+  } else {
+    valEl.className = 'pass-rate-val failing';
+    barEl.style.background = 'linear-gradient(90deg, #ef4444, #f87171)';
+  }
+}
+
+function renderExamPrediction() {
+  const result = computePassRate();
+  const box = document.getElementById('exam-prediction-box');
+  const icon = document.getElementById('pred-icon');
+  const title = document.getElementById('pred-title');
+  const subtitle = document.getElementById('pred-subtitle');
+  const gauge = document.getElementById('pred-gauge-fill');
+  const breakdown = document.getElementById('unit-breakdown');
+
+  if (!result) {
+    box.className = 'exam-prediction-box borderline';
+    icon.textContent = '📊';
+    title.className = 'pred-title border';
+    title.textContent = 'NOT ENOUGH DATA';
+    subtitle.textContent = 'Play more questions to get your predicted pass rate.';
+    gauge.style.width = '0%';
+    breakdown.innerHTML = '';
+    return;
+  }
+
+  const p = result.predicted;
+
+  // Animate gauge after a small delay
+  setTimeout(() => { gauge.style.width = Math.min(p, 100) + '%'; }, 200);
+
+  let cls, iconTxt, titleTxt, titleCls, subtitleTxt, gaugeCls;
+  if (p >= 75) {
+    cls = 'will-pass'; iconTxt = '🏆'; titleCls = 'pass';
+    titleTxt = `PREDICTED PASS: ${p}%`;
+    subtitleTxt = `You're on track to pass the MCQ exam! ${p >= 90 ? 'Excellent mastery across all topics.' : 'Keep drilling weak spots to stay sharp.'}`;
+    gaugeCls = 'pass-fill';
+  } else if (p >= 60) {
+    cls = 'borderline'; iconTxt = '⚠️'; titleCls = 'border';
+    titleTxt = `BORDERLINE: ${p}%`;
+    subtitleTxt = `You're close to the passing threshold (70%). Focus on your weakest unit before the exam.`;
+    gaugeCls = 'border-fill';
+  } else {
+    cls = 'will-fail'; iconTxt = '💀'; titleCls = 'fail';
+    titleTxt = `AT RISK: ${p}%`;
+    subtitleTxt = `You need more practice. Replay Unit Drill on your weakest units and retry Boss Rush.`;
+    gaugeCls = 'fail-fill';
+  }
+
+  box.className = `exam-prediction-box ${cls}`;
+  icon.textContent = iconTxt;
+  title.className = `pred-title ${titleCls}`;
+  title.textContent = titleTxt;
+  subtitle.textContent = subtitleTxt;
+  gauge.className = `pred-gauge-fill ${gaugeCls}`;
+
+  // Per-unit accuracy breakdown
+  const unitStats = {1:{c:0,t:0}, 2:{c:0,t:0}, 3:{c:0,t:0}};
+  state.history.forEach((h, i) => {
+    const u = state.questions[i]?.unit;
+    if (u && unitStats[u]) {
+      unitStats[u].t++;
+      if (h.correct) unitStats[u].c++;
+    }
+  });
+  const unitNames = {1:'Coordinates', 2:'Logic', 3:'Proofs'};
+  breakdown.innerHTML = [1,2,3].map(u => {
+    const s = unitStats[u];
+    const pct = s.t > 0 ? Math.round((s.c/s.t)*100) : null;
+    const color = pct === null ? 'var(--dim)' : pct >= 70 ? 'var(--green)' : pct >= 50 ? 'var(--gold)' : 'var(--red)';
+    const barW = pct ?? 0;
+    return `<div class="unit-score-pill">
+      <div class="us-label">${unitNames[u]}</div>
+      <div class="us-val" style="color:${color}">${pct !== null ? pct+'%' : 'N/A'}</div>
+      <div class="us-bar"><div class="us-bar-fill" style="width:${barW}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+
+  if (result.missingUnits.length > 0) {
+    const missingNames = result.missingUnits.map(u => unitNames[u]).join(', ');
+    breakdown.innerHTML += `<div style="grid-column:1/-1; font-size:9px; color:var(--gold); padding:4px;">
+      ⚠️ Untested units (${missingNames}) reduce predicted score by ${result.missingUnits.length * 8}%
+    </div>`;
+  }
+}
+
+// ================================================================
+//  SVG VISUAL DIAGRAMS
+// ================================================================
+function buildSVG(type) {
+  const svgs = {
+
+    transversal_cointerior: `
+      <svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="200" fill="#0f0f2e" rx="12"/>
+        <!-- parallel lines m and n -->
+        <line x1="20" y1="70" x2="280" y2="70" stroke="#06b6d4" stroke-width="2.5"/>
+        <line x1="20" y1="140" x2="280" y2="140" stroke="#06b6d4" stroke-width="2.5"/>
+        <!-- labels -->
+        <text x="10" y="66" fill="#06b6d4" font-size="13" font-family="monospace">m</text>
+        <text x="10" y="136" fill="#06b6d4" font-size="13" font-family="monospace">n</text>
+        <!-- transversal t -->
+        <line x1="160" y1="20" x2="120" y2="180" stroke="#f59e0b" stroke-width="2.5"/>
+        <text x="165" y="25" fill="#f59e0b" font-size="13" font-family="monospace">t</text>
+        <!-- angle 1 arc and label at top intersection -->
+        <path d="M 148 70 Q 155 78 150 88" fill="none" stroke="#10b981" stroke-width="1.8"/>
+        <text x="155" y="90" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">65°</text>
+        <!-- angle x arc at bottom, same side -->
+        <path d="M 138 140 Q 130 148 134 158" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+        <text x="118" y="162" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">x = ?</text>
+        <!-- same-side bracket -->
+        <text x="185" y="108" fill="#64748b" font-size="10" font-family="monospace">same side</text>
+        <line x1="182" y1="80" x2="182" y2="130" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+      </svg>`,
+
+    transversal_alt_interior: `
+      <svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="200" fill="#0f0f2e" rx="12"/>
+        <line x1="20" y1="70" x2="280" y2="70" stroke="#06b6d4" stroke-width="2.5"/>
+        <line x1="20" y1="140" x2="280" y2="140" stroke="#06b6d4" stroke-width="2.5"/>
+        <text x="10" y="66" fill="#06b6d4" font-size="13" font-family="monospace">m</text>
+        <text x="10" y="136" fill="#06b6d4" font-size="13" font-family="monospace">n</text>
+        <line x1="155" y1="20" x2="125" y2="180" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- angle 1 — below line m, left side -->
+        <path d="M 140 70 Q 135 80 138 90" fill="none" stroke="#10b981" stroke-width="1.8"/>
+        <text x="118" y="92" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">72°</text>
+        <!-- angle x — above line n, right side (alternate interior) -->
+        <path d="M 133 140 Q 140 132 146 134" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+        <text x="148" y="132" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">x=?</text>
+        <text x="160" y="108" fill="#64748b" font-size="10" font-family="monospace">alternate</text>
+        <text x="163" y="120" fill="#64748b" font-size="10" font-family="monospace">interior</text>
+      </svg>`,
+
+    transversal_corresponding: `
+      <svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="200" fill="#0f0f2e" rx="12"/>
+        <line x1="20" y1="65" x2="280" y2="65" stroke="#06b6d4" stroke-width="2.5"/>
+        <line x1="20" y1="140" x2="280" y2="140" stroke="#06b6d4" stroke-width="2.5"/>
+        <text x="8" y="61" fill="#06b6d4" font-size="12" font-family="monospace">p</text>
+        <text x="8" y="136" fill="#06b6d4" font-size="12" font-family="monospace">q</text>
+        <!-- arrow marks showing parallel -->
+        <text x="100" y="59" fill="#06b6d4" font-size="10" font-family="monospace">▶</text>
+        <text x="100" y="134" fill="#06b6d4" font-size="10" font-family="monospace">▶</text>
+        <line x1="160" y1="15" x2="160" y2="185" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- angle 1: top-right of upper intersection -->
+        <path d="M 160 65 Q 172 65 172 77" fill="none" stroke="#10b981" stroke-width="1.8"/>
+        <text x="174" y="80" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">55°</text>
+        <!-- angle x: same position at lower intersection -->
+        <path d="M 160 140 Q 172 140 172 152" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+        <text x="174" y="155" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">x=?</text>
+        <text x="30" y="108" fill="#a78bfa" font-size="10" font-family="monospace">corresponding</text>
+      </svg>`,
+
+    triangle_missing_angle: `
+      <svg width="280" height="200" viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="200" fill="#0f0f2e" rx="12"/>
+        <polygon points="140,25 30,170 250,170" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- angle labels -->
+        <text x="128" y="48" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">x</text>
+        <path d="M 128 32 Q 138 38 140 48" fill="none" stroke="#ef4444" stroke-width="1.5"/>
+        <text x="36" y="165" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">48°</text>
+        <path d="M 44 162 Q 50 155 58 158" fill="none" stroke="#10b981" stroke-width="1.5"/>
+        <text x="215" y="165" fill="#06b6d4" font-size="13" font-family="monospace" font-weight="bold">76°</text>
+        <path d="M 215 162 Q 220 155 228 158" fill="none" stroke="#06b6d4" stroke-width="1.5"/>
+        <!-- vertices -->
+        <text x="135" y="20" fill="#e2e8f0" font-size="11" font-family="monospace">A</text>
+        <text x="18" y="180" fill="#e2e8f0" font-size="11" font-family="monospace">B</text>
+        <text x="252" y="180" fill="#e2e8f0" font-size="11" font-family="monospace">C</text>
+      </svg>`,
+
+    exterior_angle: `
+      <svg width="300" height="190" viewBox="0 0 300 190" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="190" fill="#0f0f2e" rx="12"/>
+        <!-- triangle -->
+        <polygon points="60,160 220,160 150,50" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- extended side for exterior angle -->
+        <line x1="220" y1="160" x2="285" y2="160" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6,4"/>
+        <!-- interior angle labels -->
+        <text x="62" y="155" fill="#10b981" font-size="12" font-family="monospace" font-weight="bold">40°</text>
+        <text x="152" y="70" fill="#10b981" font-size="12" font-family="monospace" font-weight="bold">65°</text>
+        <!-- exterior angle arc -->
+        <path d="M 228 160 Q 240 148 250 160" fill="none" stroke="#ef4444" stroke-width="2"/>
+        <text x="245" y="148" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">x</text>
+        <!-- small square at right vertex interior -->
+        <text x="205" y="156" fill="#64748b" font-size="10" font-family="monospace">?°</text>
+        <text x="100" y="180" fill="#a78bfa" font-size="10" font-family="monospace">exterior angle = ?</text>
+      </svg>`,
+
+    supplementary_line: `
+      <svg width="300" height="140" viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="140" fill="#0f0f2e" rx="12"/>
+        <!-- straight line -->
+        <line x1="20" y1="90" x2="280" y2="90" stroke="#06b6d4" stroke-width="2.5"/>
+        <!-- ray going up-right from midpoint -->
+        <line x1="150" y1="90" x2="215" y2="30" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- angle a arc (left side) -->
+        <path d="M 130 90 Q 138 72 150 70" fill="none" stroke="#10b981" stroke-width="2"/>
+        <text x="118" y="75" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">a=38°</text>
+        <!-- angle b arc (right side) -->
+        <path d="M 170 90 Q 178 72 190 78" fill="none" stroke="#ef4444" stroke-width="2"/>
+        <text x="183" y="72" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">b=?</text>
+        <text x="85" y="120" fill="#64748b" font-size="10" font-family="monospace">linear pair → 180°</text>
+      </svg>`,
+
+    vertical_angles: `
+      <svg width="260" height="200" viewBox="0 0 260 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="260" height="200" fill="#0f0f2e" rx="12"/>
+        <!-- two intersecting lines -->
+        <line x1="20" y1="50" x2="240" y2="170" stroke="#06b6d4" stroke-width="2.5"/>
+        <line x1="20" y1="170" x2="240" y2="50" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- center point approx at 130,110 -->
+        <!-- angle 1 top (130°) -->
+        <text x="85" y="72" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">1=130°</text>
+        <!-- angle 2 right -->
+        <text x="155" y="108" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">2=?</text>
+        <!-- angle 3 bottom (vertical to 1) -->
+        <text x="135" y="148" fill="#a78bfa" font-size="13" font-family="monospace" font-weight="bold">3=?</text>
+        <!-- angle 4 left -->
+        <text x="60" y="118" fill="#64748b" font-size="12" font-family="monospace">4</text>
+        <circle cx="130" cy="110" r="4" fill="#f59e0b"/>
+      </svg>`,
+
+    isosceles_triangle: `
+      <svg width="280" height="200" viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="200" fill="#0f0f2e" rx="12"/>
+        <!-- isosceles triangle, AB=AC -->
+        <polygon points="140,20 40,175 240,175" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- tick marks on equal sides -->
+        <line x1="85" y1="95" x2="95" y2="105" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="80" y1="101" x2="90" y2="111" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="188" y1="95" x2="178" y2="105" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="193" y1="101" x2="183" y2="111" stroke="#f59e0b" stroke-width="2"/>
+        <!-- angle labels -->
+        <text x="126" y="44" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">50°</text>
+        <text x="42" y="168" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">B=?</text>
+        <text x="210" y="168" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">C=?</text>
+        <!-- vertex labels -->
+        <text x="137" y="16" fill="#e2e8f0" font-size="11" font-family="monospace">A</text>
+        <text x="27" y="185" fill="#e2e8f0" font-size="11" font-family="monospace">B</text>
+        <text x="243" y="185" fill="#e2e8f0" font-size="11" font-family="monospace">C</text>
+        <text x="90" y="185" fill="#f59e0b" font-size="10" font-family="monospace">AB = AC</text>
+      </svg>`,
+
+    coordinate_reflection: `
+      <svg width="280" height="220" viewBox="0 0 280 220" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="220" fill="#0f0f2e" rx="12"/>
+        <!-- axes -->
+        <line x1="140" y1="10" x2="140" y2="210" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="10" y1="110" x2="270" y2="110" stroke="#64748b" stroke-width="1.5"/>
+        <!-- axis labels -->
+        <text x="145" y="15" fill="#64748b" font-size="11" font-family="monospace">y</text>
+        <text x="255" y="122" fill="#64748b" font-size="11" font-family="monospace">x</text>
+        <!-- grid lines -->
+        <line x1="180" y1="10" x2="180" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="100" y1="10" x2="100" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="220" y1="10" x2="220" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="60" y1="10" x2="60" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="10" y1="70" x2="270" y2="70" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="10" y1="150" x2="270" y2="150" stroke="#2a2a6a" stroke-width="0.8"/>
+        <!-- Point A at (3,4) → pixel (140+3*20, 110-4*20) = (200, 30) -->
+        <circle cx="200" cy="30" r="6" fill="#10b981"/>
+        <text x="206" y="28" fill="#10b981" font-size="11" font-family="monospace" font-weight="bold">A(3,4)</text>
+        <!-- y-axis reflection indicator -->
+        <line x1="200" y1="30" x2="140" y2="30" stroke="#f59e0b" stroke-width="1" stroke-dasharray="5,3"/>
+        <line x1="140" y1="30" x2="80" y2="30" stroke="#f59e0b" stroke-width="1" stroke-dasharray="5,3"/>
+        <!-- A' question mark -->
+        <circle cx="80" cy="30" r="6" fill="#ef4444" fill-opacity="0.5" stroke="#ef4444" stroke-width="2"/>
+        <text x="50" y="26" fill="#ef4444" font-size="11" font-family="monospace" font-weight="bold">A'=?</text>
+        <!-- quadrant labels -->
+        <text x="148" y="60" fill="#64748b" font-size="10" font-family="monospace">I</text>
+        <text x="118" y="60" fill="#64748b" font-size="10" font-family="monospace">II</text>
+        <text x="115" y="135" fill="#64748b" font-size="10" font-family="monospace">III</text>
+        <text x="145" y="135" fill="#64748b" font-size="10" font-family="monospace">IV</text>
+      </svg>`,
+
+    transversal_algebra: `
+      <svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="200" fill="#0f0f2e" rx="12"/>
+        <line x1="20" y1="65" x2="280" y2="65" stroke="#06b6d4" stroke-width="2.5"/>
+        <line x1="20" y1="145" x2="280" y2="145" stroke="#06b6d4" stroke-width="2.5"/>
+        <text x="8" y="61" fill="#06b6d4" font-size="11" font-family="monospace">p ∥ q</text>
+        <line x1="170" y1="15" x2="130" y2="185" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- top angle: (3x+15)° below line, right side -->
+        <path d="M 155 65 Q 148 78 152 88" fill="none" stroke="#10b981" stroke-width="1.8"/>
+        <text x="118" y="92" fill="#10b981" font-size="12" font-family="monospace" font-weight="bold">(3x+15)°</text>
+        <!-- bottom angle: (5x-9)° above line, left side (alternate interior) -->
+        <path d="M 143 145 Q 150 134 156 136" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+        <text x="158" y="132" fill="#ef4444" font-size="12" font-family="monospace" font-weight="bold">(5x−9)°</text>
+        <text x="30" y="110" fill="#a78bfa" font-size="10" font-family="monospace">alternate interior ∴ equal</text>
+      </svg>`,
+
+    right_triangle_pythag: `
+      <svg width="260" height="200" viewBox="0 0 260 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="260" height="200" fill="#0f0f2e" rx="12"/>
+        <!-- right triangle: right angle at bottom-left -->
+        <polygon points="40,170 40,40 200,170" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- right angle marker -->
+        <polyline points="40,155 55,155 55,170" fill="none" stroke="#e2e8f0" stroke-width="1.8"/>
+        <!-- side labels -->
+        <text x="18" y="110" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">5</text>
+        <text x="110" y="188" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">b = ?</text>
+        <!-- hypotenuse label -->
+        <text x="120" y="98" fill="#f59e0b" font-size="13" font-family="monospace" font-weight="bold">13</text>
+        <text x="30" y="30" fill="#64748b" font-size="10" font-family="monospace">a²+b²=c²</text>
+        <text x="30" y="44" fill="#64748b" font-size="10" font-family="monospace">5²+b²=13²</text>
+      </svg>`,
+
+    angle_algebra: `
+      <svg width="300" height="150" viewBox="0 0 300 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="150" fill="#0f0f2e" rx="12"/>
+        <line x1="20" y1="100" x2="280" y2="100" stroke="#06b6d4" stroke-width="2.5"/>
+        <line x1="150" y1="100" x2="200" y2="30" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- left angle arc -->
+        <path d="M 128 100 Q 135 82 148 80" fill="none" stroke="#10b981" stroke-width="1.8"/>
+        <text x="96" y="82" fill="#10b981" font-size="12" font-family="monospace" font-weight="bold">(2x+30)°</text>
+        <!-- right angle arc -->
+        <path d="M 165 100 Q 170 85 182 88" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+        <text x="178" y="82" fill="#ef4444" font-size="12" font-family="monospace" font-weight="bold">(4x)°</text>
+        <text x="80" y="130" fill="#64748b" font-size="10" font-family="monospace">linear pair → sum = 180°</text>
+      </svg>`,
+
+    corresponding_algebra: `
+      <svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="200" fill="#0f0f2e" rx="12"/>
+        <line x1="20" y1="60" x2="280" y2="60" stroke="#06b6d4" stroke-width="2.5"/>
+        <line x1="20" y1="145" x2="280" y2="145" stroke="#06b6d4" stroke-width="2.5"/>
+        <text x="245" y="52" fill="#06b6d4" font-size="10" font-family="monospace">∥</text>
+        <line x1="160" y1="10" x2="160" y2="190" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- upper right angle -->
+        <path d="M 160 60 Q 172 60 172 73" fill="none" stroke="#10b981" stroke-width="1.8"/>
+        <text x="174" y="77" fill="#10b981" font-size="12" font-family="monospace" font-weight="bold">(6x−4)°</text>
+        <!-- lower right angle same position -->
+        <path d="M 160 145 Q 172 145 172 158" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+        <text x="174" y="162" fill="#ef4444" font-size="12" font-family="monospace" font-weight="bold">(4x+16)°</text>
+        <text x="20" y="105" fill="#a78bfa" font-size="10" font-family="monospace">corresponding → equal, solve for x</text>
+      </svg>`,
+
+    polygon_exterior: `
+      <svg width="240" height="220" viewBox="0 0 240 220" xmlns="http://www.w3.org/2000/svg">
+        <rect width="240" height="220" fill="#0f0f2e" rx="12"/>
+        <!-- regular hexagon centered at 120,110, radius 80 -->
+        <polygon points="120,30 189,70 189,150 120,190 51,150 51,70" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- interior angle arc at top-right vertex (189,70) -->
+        <path d="M 175,60 Q 189,70 175,80" fill="none" stroke="#f59e0b" stroke-width="2"/>
+        <text x="192" y="72" fill="#f59e0b" font-size="12" font-family="monospace" font-weight="bold">x=?</text>
+        <!-- center label -->
+        <text x="95" y="115" fill="#06b6d4" font-size="11" font-family="monospace">6 sides</text>
+        <text x="78" y="130" fill="#64748b" font-size="10" font-family="monospace">regular hexagon</text>
+        <!-- formula hint -->
+        <text x="25" y="210" fill="#64748b" font-size="9" font-family="monospace">(n−2)×180° ÷ n</text>
+      </svg>`,
+
+    complementary_angles: `
+      <svg width="280" height="160" viewBox="0 0 280 160" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="160" fill="#0f0f2e" rx="12"/>
+        <!-- right angle corner -->
+        <line x1="60" y1="130" x2="220" y2="130" stroke="#06b6d4" stroke-width="2.5"/>
+        <line x1="60" y1="130" x2="60" y2="20" stroke="#06b6d4" stroke-width="2.5"/>
+        <!-- right angle box -->
+        <polyline points="60,115 75,115 75,130" fill="none" stroke="#e2e8f0" stroke-width="1.8"/>
+        <!-- ray making angle A from corner -->
+        <line x1="60" y1="130" x2="195" y2="42" stroke="#f59e0b" stroke-width="2.5"/>
+        <!-- angle A arc -->
+        <path d="M 115 130 Q 112 112 124 108" fill="none" stroke="#10b981" stroke-width="2"/>
+        <text x="120" y="128" fill="#10b981" font-size="13" font-family="monospace" font-weight="bold">A=34°</text>
+        <!-- angle B arc -->
+        <path d="M 60 82 Q 74 80 80 92" fill="none" stroke="#ef4444" stroke-width="2"/>
+        <text x="72" y="76" fill="#ef4444" font-size="13" font-family="monospace" font-weight="bold">B=?</text>
+        <text x="95" y="150" fill="#64748b" font-size="10" font-family="monospace">A + B = 90°</text>
+      </svg>`,
+
+    pythag_converse: `
+      <svg width="260" height="190" viewBox="0 0 260 190" xmlns="http://www.w3.org/2000/svg">
+        <rect width="260" height="190" fill="#0f0f2e" rx="12"/>
+        <polygon points="40,170 40,50 195,170" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- side labels -->
+        <text x="18" y="115" fill="#10b981" font-size="14" font-family="monospace" font-weight="bold">8</text>
+        <text x="105" y="185" fill="#10b981" font-size="14" font-family="monospace" font-weight="bold">15</text>
+        <text x="115" y="100" fill="#f59e0b" font-size="14" font-family="monospace" font-weight="bold">17</text>
+        <!-- question -->
+        <text x="25" y="30" fill="#e2e8f0" font-size="11" font-family="monospace">Is this a right triangle?</text>
+        <text x="25" y="46" fill="#64748b" font-size="10" font-family="monospace">8²+15²=64+225=289</text>
+        <text x="25" y="60" fill="#64748b" font-size="10" font-family="monospace">17²=289  ✓ ?</text>
+      </svg>`,
+
+    midpoint_grid: `
+      <svg width="280" height="220" viewBox="0 0 280 220" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="220" fill="#0f0f2e" rx="12"/>
+        <line x1="140" y1="10" x2="140" y2="210" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="10" y1="110" x2="270" y2="110" stroke="#64748b" stroke-width="1.5"/>
+        <text x="145" y="15" fill="#64748b" font-size="11" font-family="monospace">y</text>
+        <text x="255" y="122" fill="#64748b" font-size="11" font-family="monospace">x</text>
+        <!-- grid every 30px -->
+        <line x1="110" y1="10" x2="110" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="170" y1="10" x2="170" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="80" y1="10" x2="80" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="200" y1="10" x2="200" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="10" y1="80" x2="270" y2="80" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="10" y1="140" x2="270" y2="140" stroke="#2a2a6a" stroke-width="0.8"/>
+        <!-- Point A at (-2,1): pixel = (140-2*30, 110-1*30) = (80,80) -->
+        <circle cx="80" cy="80" r="6" fill="#10b981"/>
+        <text x="55" y="75" fill="#10b981" font-size="11" font-family="monospace" font-weight="bold">A(−2,1)</text>
+        <!-- Point B at (4,5): pixel = (140+4*30, 110-5*30) wait 5*30=150 > 110, shift scale: use 20px per unit -->
+        <!-- A(-2,1)→(100,90), B(4,5)→(220,10) with 20px/unit, origin 140,110 -->
+        <!-- recalc: x=-2→140-40=100, y=1→110-20=90 -->
+        <circle cx="100" cy="90" r="6" fill="#10b981"/>
+        <text x="55" y="86" fill="#10b981" font-size="11" font-family="monospace" font-weight="bold">A(−2,1)</text>
+        <!-- B(4,5): x=140+80=220, y=110-100=10 -->
+        <circle cx="220" cy="10" r="6" fill="#06b6d4"/>
+        <text x="222" y="22" fill="#06b6d4" font-size="11" font-family="monospace" font-weight="bold">B(4,5)</text>
+        <!-- segment AB -->
+        <line x1="100" y1="90" x2="220" y2="10" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,3"/>
+        <!-- midpoint M(1,3): x=140+20=160, y=110-60=50 -->
+        <circle cx="160" cy="50" r="6" fill="#ef4444" stroke="#ef4444" stroke-width="2" fill-opacity="0.5"/>
+        <text x="163" y="48" fill="#ef4444" font-size="11" font-family="monospace" font-weight="bold">M=?</text>
+      </svg>`,
+
+    angle_bisector: `
+      <svg width="280" height="200" viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="200" fill="#0f0f2e" rx="12"/>
+        <!-- vertex B at (60,160) -->
+        <!-- ray BA going upper-right -->
+        <line x1="60" y1="160" x2="250" y2="40" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- ray BC going right -->
+        <line x1="60" y1="160" x2="260" y2="160" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- bisector ray BD going between -->
+        <line x1="60" y1="160" x2="240" y2="95" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7,4"/>
+        <!-- full angle arc -->
+        <path d="M 140 160 Q 130 130 148 115" fill="none" stroke="#10b981" stroke-width="1.8"/>
+        <text x="143" y="108" fill="#10b981" font-size="12" font-family="monospace" font-weight="bold">84°</text>
+        <!-- half angle arc -->
+        <path d="M 120 160 Q 115 148 122 140" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+        <text x="123" y="138" fill="#ef4444" font-size="12" font-family="monospace" font-weight="bold">?</text>
+        <!-- labels -->
+        <text x="245" y="38" fill="#e2e8f0" font-size="11" font-family="monospace">A</text>
+        <text x="47" y="175" fill="#e2e8f0" font-size="11" font-family="monospace">B</text>
+        <text x="262" y="160" fill="#e2e8f0" font-size="11" font-family="monospace">C</text>
+        <text x="238" y="90" fill="#f59e0b" font-size="11" font-family="monospace">D</text>
+        <text x="70" y="190" fill="#64748b" font-size="10" font-family="monospace">BD bisects ∠ABC</text>
+      </svg>`,
+
+    triangle_congruence_sas: `
+      <svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="300" height="200" fill="#0f0f2e" rx="12"/>
+        <!-- triangle 1 -->
+        <polygon points="30,170 110,40 110,170" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+        <!-- triangle 2 (sharing the vertical side) -->
+        <polygon points="110,40 190,170 110,170" fill="none" stroke="#06b6d4" stroke-width="2.5"/>
+        <!-- shared side marks (double tick) -->
+        <line x1="105" y1="100" x2="115" y2="107" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="100" y1="107" x2="110" y2="114" stroke="#f59e0b" stroke-width="2"/>
+        <!-- equal side 1 marks (single tick on left triangle) -->
+        <line x1="64" y1="107" x2="74" y2="100" stroke="#10b981" stroke-width="2"/>
+        <!-- equal side 2 marks (single tick on right triangle) -->
+        <line x1="146" y1="100" x2="156" y2="107" stroke="#10b981" stroke-width="2"/>
+        <!-- included angle marks -->
+        <path d="M 110 155 Q 100 145 96 135" fill="none" stroke="#ef4444" stroke-width="2"/>
+        <path d="M 110 155 Q 120 145 124 135" fill="none" stroke="#ef4444" stroke-width="2"/>
+        <text x="90" y="132" fill="#ef4444" font-size="10" font-family="monospace">≅</text>
+        <text x="120" y="132" fill="#ef4444" font-size="10" font-family="monospace">≅</text>
+        <text x="85" y="190" fill="#64748b" font-size="10" font-family="monospace">2 sides + included angle ≅</text>
+      </svg>`,
+
+    dilation_grid: `
+      <svg width="280" height="220" viewBox="0 0 280 220" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="220" fill="#0f0f2e" rx="12"/>
+        <line x1="50" y1="10" x2="50" y2="210" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="10" y1="170" x2="270" y2="170" stroke="#64748b" stroke-width="1.5"/>
+        <text x="53" y="15" fill="#64748b" font-size="10" font-family="monospace">y</text>
+        <text x="257" y="182" fill="#64748b" font-size="10" font-family="monospace">x</text>
+        <!-- grid 30px/unit -->
+        <line x1="80" y1="10" x2="80" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="110" y1="10" x2="110" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="140" y1="10" x2="140" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="170" y1="10" x2="170" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="200" y1="10" x2="200" y2="210" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="10" y1="140" x2="270" y2="140" stroke="#2a2a6a" stroke-width="0.8"/>
+        <line x1="10" y1="110" x2="270" y2="110" stroke="#2a2a6a" stroke-width="0.8"/>
+        <!-- original triangle: (1,1)→(80,140), (3,1)→(140,140), (1,3)→(80,80) px=50+x*30, py=170-y*30 -->
+        <polygon points="80,140 140,140 80,80" fill="#7c3aed33" stroke="#7c3aed" stroke-width="2"/>
+        <text x="82" y="136" fill="#7c3aed" font-size="9" font-family="monospace">(1,1)</text>
+        <text x="143" y="136" fill="#7c3aed" font-size="9" font-family="monospace">(3,1)</text>
+        <text x="52" y="78" fill="#7c3aed" font-size="9" font-family="monospace">(1,3)</text>
+        <!-- dilated triangle: (2,2)→(110,110), (6,2)→(230,110), (2,6)→(110,-10) out of bounds; show dashed -->
+        <polygon points="110,110 230,110 110,10" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6,4"/>
+        <text x="112" y="107" fill="#f59e0b" font-size="9" font-family="monospace">(2,2)</text>
+        <text x="228" y="107" fill="#f59e0b" font-size="9" font-family="monospace">(6,2)</text>
+        <text x="112" y="22" fill="#f59e0b" font-size="9" font-family="monospace">(2,6)</text>
+        <text x="100" y="200" fill="#64748b" font-size="9" font-family="monospace">k=2, center origin</text>
+      </svg>`,
+  };
+  return svgs[type] || '';
+}
+
